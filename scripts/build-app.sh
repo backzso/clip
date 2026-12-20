@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-debug}"
 source scripts/app-config.sh
+source scripts/bundle.sh
 if [ -f scripts/signing.local.sh ]; then source scripts/signing.local.sh; fi
 
 SWIFT_FLAGS=()
@@ -20,15 +21,6 @@ swift build -c "$CONFIG" --product Clip ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
 APP="build/$APP_NAME.app"
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/Clip" "$APP/Contents/MacOS/Clip"
-sed -e "s|@APP_NAME@|$APP_NAME|g" \
-    -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" \
-    -e "s|@VERSION@|$VERSION|g" \
-    -e "s|@BUILD@|$BUILD|g" \
-    -e "s|@RELEASES_URL@|$RELEASES_URL|g" \
-    Config/Info.plist.in > "$APP/Contents/Info.plist"
-cp -R Resources/*.lproj "$APP/Contents/Resources/"
+assemble_app "$BIN_DIR/Clip" "$APP"
 codesign --force --options runtime --timestamp=none --sign "${CLIP_SIGN_IDENTITY:--}" "$APP"
 echo "Built $APP ($CONFIG), signed with ${CLIP_SIGN_IDENTITY:--}"

@@ -1,0 +1,82 @@
+# Clip
+
+Clip keeps a history of what you copy on your Mac (text, images, files and links) and pastes any of it back with one shortcut.
+
+Press ⇧⌘V, type a few letters of what you copied, press Return and Clip pastes it into the app you were using.
+
+## Why
+
+macOS remembers only the last thing you copied. Many clipboard managers keep text only, need an account or a subscription, or send your data to a server. Clip keeps images and files too, never leaves your Mac and is free and open source.
+
+## Features
+
+- Text, images, files and links, each with a preview
+- Search as you type, ignoring case and accents: "sifre" finds "Şifre"
+- Filter by kind: text, images, files or links
+- Pin the entries you use often; pinned entries stay at the top
+- Paste the original with its formatting or paste plain text
+- Works with any keyboard layout, including Turkish F and Dvorak
+- You choose how long history is kept (1 day to 1 year) and how many entries (500 to 10,000)
+- Fast: opens in under 50 ms, searches 10,000 entries as you type and uses no CPU while idle
+- English and Turkish
+
+## Privacy
+
+- History stays on your Mac in `~/Library/Application Support/Clip`, readable only by your user account.
+- Clip makes no network connections. Links are not previewed online. "Check for Updates" only opens the releases page in your browser.
+- Copies that apps mark as concealed or transient, as password managers do, are skipped without being read.
+- Copies from apps you exclude are skipped too. Keychain Access, Passwords, 1Password, Bitwarden and Kaspersky Password Manager are excluded from the start.
+- Delete an entry with ⌘⌫ or clear the whole history in Settings.
+
+## Install
+
+Download the DMG from the [releases page](https://github.com/backzso/clip/releases), open it and drag Clip to Applications.
+
+Or install it with Homebrew:
+
+```sh
+brew install backzso/tap/clip
+```
+
+Clip needs macOS 14 Sonoma or later. It is a universal app for Apple silicon and Intel Macs.
+
+## Why Clip asks for Accessibility
+
+To paste into the app you were using, Clip presses ⌘V for you. macOS allows that only for apps you turn on in System Settings > Privacy & Security > Accessibility, so Clip asks once when you first open it.
+
+Without the permission Clip still works: choosing an entry copies it and you press ⌘V yourself. You can also turn automatic pasting off in Settings.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| ⇧⌘V | Open or close the history (you can change it in Settings) |
+| ↑ ↓ | Move the selection |
+| Return or double-click | Paste |
+| ⇧Return | Paste as plain text |
+| ⌘Return | Copy without pasting |
+| ⌘1 to ⌘9 | Paste one of the first nine entries |
+| ⌘P | Pin or unpin |
+| ⌘⌫ | Delete |
+| ⌘K | More actions |
+| ⌘T | Next kind filter |
+| ⌘, | Settings |
+| Esc | Clear the search, then close |
+
+## Build from source
+
+Clip is a Swift package with no dependencies beyond Apple's frameworks. It needs Swift 5.10 or later and is built and tested with Xcode 27.
+
+```sh
+git clone https://github.com/backzso/clip.git
+cd clip
+swift test
+scripts/build-app.sh release
+open build/Clip.app
+```
+
+The app is signed ad hoc unless you set `CLIP_SIGN_IDENTITY` (see `scripts/build-app.sh`). `scripts/release.sh` builds the universal, notarized DMG.
+
+## License
+
+Clip is free software under the GNU General Public License version 3. See [LICENSE](LICENSE).
