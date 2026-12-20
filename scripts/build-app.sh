@@ -2,6 +2,7 @@
 # Builds build/<APP_NAME>.app from the Swift package and signs it.
 # usage: scripts/build-app.sh [debug|release]
 #   CLIP_APP_STORE=1     build the App Store variant (no auto-paste)
+#   CLIP_DEBUG_HOOKS=1   keep the development hooks in a release build (performance checks)
 #   CLIP_SIGN_IDENTITY   codesign identity; defaults to ad-hoc ("-").
 #                        scripts/signing.local.sh (not in git) may export it.
 set -euo pipefail
@@ -12,6 +13,8 @@ if [ -f scripts/signing.local.sh ]; then source scripts/signing.local.sh; fi
 
 SWIFT_FLAGS=()
 if [ "${CLIP_APP_STORE:-0}" = "1" ]; then SWIFT_FLAGS+=(-Xswiftc -DCLIP_APP_STORE); fi
+# CLIP_DEBUG_HOOKS=1 keeps the development hooks in an optimized build, for performance checks only.
+if [ "${CLIP_DEBUG_HOOKS:-0}" = "1" ]; then SWIFT_FLAGS+=(-Xswiftc -DDEBUG); fi
 
 swift build -c "$CONFIG" --product Clip ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"

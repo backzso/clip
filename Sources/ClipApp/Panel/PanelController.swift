@@ -38,6 +38,8 @@ final class PanelController {
     }
 
     func show() {
+        let start = ContinuousClock.now
+        defer { PerfLog.measure("panel.show", since: start) }
         let frontmost = NSWorkspace.shared.frontmostApplication
         if frontmost?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             previousApp = frontmost
@@ -46,11 +48,24 @@ final class PanelController {
         placeOnScreenUnderPointer()
         panel.makeKeyAndOrderFront(nil)
         panel.invalidateShadow()
+        panel.displayIfNeeded()
     }
 
     func hide() {
         guard panel.isVisible else { return }
         panel.orderOut(nil)
+    }
+
+    /// Orders the panel in once, fully transparent and without focus, so the first real opening
+    /// is as quick as the later ones: the first ordering builds the window's layers and draws every view.
+    func prewarm() {
+        guard !panel.isVisible else { return }
+        let alpha = panel.alphaValue
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        panel.displayIfNeeded()
+        panel.orderOut(nil)
+        panel.alphaValue = alpha
     }
 
     /// Opens a menu above the footer, at the right edge of the panel.

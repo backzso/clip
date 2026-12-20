@@ -31,8 +31,14 @@ final class AppEnvironment: ObservableObject {
     }
 
     convenience init(appName: String) throws {
-        self.init(store: try ClipStore(directory: ClipStore.defaultDirectory(appName: appName)),
-                  preferences: PreferencesStore(defaults: .standard))
+        var directory = ClipStore.defaultDirectory(appName: appName)
+        #if DEBUG
+        // -storePath <dir> keeps test and demo data out of the real history.
+        if let path = UserDefaults.standard.string(forKey: "storePath") {
+            directory = URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
+        self.init(store: try ClipStore(directory: directory), preferences: PreferencesStore(defaults: .standard))
     }
 
     /// Saves new preferences and tells the app what changed. Identical preferences do nothing.

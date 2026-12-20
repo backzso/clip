@@ -73,6 +73,13 @@ private struct HistoryList: View {
                                 .onTapGesture { click(item) }
                         }
                     }
+                    if model.hasMore {
+                        // Comes into view at the end of the loaded entries and loads the next page.
+                        Color.clear
+                            .frame(height: 1)
+                            .id(model.flatItems.count)
+                            .onAppear { model.loadMore() }
+                    }
                 }
                 .padding(8)
             }

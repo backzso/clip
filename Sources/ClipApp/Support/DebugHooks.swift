@@ -5,7 +5,7 @@ import OSLog
 
 /// Development-only remote control, so the panel can be checked without a person at the keyboard.
 /// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
-///   show, hide, toggle, state, filter, reload, query:<text>, move:<delta>,
+///   show, hide, toggle, state, filter, reload, query:<text>, type:<text>, move:<delta>,
 ///   ax-prompt, paste, paste-plain, copy, pin, delete, settings, snapshot-settings:<path>,
 ///   snapshot:<absolute path of a PNG to write>
 /// Results are written to the unified log (subsystem dev.backz.clip, category debug).
@@ -53,10 +53,23 @@ final class DebugHooks: NSObject {
                 snapshot(window, to: String(command.dropFirst("snapshot-settings:".count)))
             } else if command.hasPrefix("query:") {
                 model.query = String(command.dropFirst("query:".count))
+            } else if command.hasPrefix("type:") {
+                type(String(command.dropFirst("type:".count)))
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
                 model.moveSelection(by: delta)
             }
         }
+    }
+
+    /// Sends the text to the panel as one key press, through the normal event path.
+    private func type(_ text: String) {
+        let window = panel.debugWindow
+        guard let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
+            isARepeat: false, keyCode: 0
+        ) else { return }
+        NSApp.postEvent(event, atStart: false)
     }
 
     private func logState() {

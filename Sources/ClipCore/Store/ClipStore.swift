@@ -157,6 +157,10 @@ public actor ClipStore {
             values.append(.text(token))
         }
         sql += " ORDER BY pinned_at IS NULL, pinned_at ASC, last_copied_at DESC"
+        if let limit = query.limit {
+            sql += " LIMIT ?"
+            values.append(.int(Int64(limit)))
+        }
         let statement = try db.prepare(sql)
         try statement.bind(values)
         var result: [ClipSummary] = []

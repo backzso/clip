@@ -18,6 +18,8 @@ final class HistoryViewModel: ObservableObject {
         didSet { if kindFilter != oldValue { reload(selectFirst: true) } }
     }
     @Published private(set) var sections: [ClipGroup] = []
+    /// True when the store may hold more matches than the list has loaded.
+    @Published private(set) var hasMore = false
     @Published var selectedID: ClipID? {
         didSet { if selectedID != oldValue { loadDetail() } }
     }
@@ -29,13 +31,17 @@ final class HistoryViewModel: ObservableObject {
 
     private(set) var flatItems: [ClipSummary] = []
     let store: ClipStore
+    let pageSize: Int
+    private var limit: Int
     var listTask: Task<Void, Never>?
     var detailTask: Task<Void, Never>?
     private var generation = 0
     private static let filterOrder: [ClipKind?] = [nil, .text, .image, .file, .link]
 
-    init(store: ClipStore) {
+    init(store: ClipStore, pageSize: Int = ClipLimits.listPageSize) {
         self.store = store
+        self.pageSize = pageSize
+        self.limit = pageSize
     }
 
     var selectedItem: ClipSummary? {
@@ -57,16 +63,33 @@ final class HistoryViewModel: ObservableObject {
     }
 
     /// Loads the list again. Only the newest request is applied; older ones are cancelled.
+    /// With `selectFirst` the list also starts over from the first page, as for a new search.
     func reload(selectFirst: Bool = false) {
         listTask?.cancel()
         generation += 1
         let generation = generation
-        let query = ClipQuery(text: query, kind: kindFilter)
-        listTask = Task { [weak self, store] in
-            let items = (try? await store.list(query)) ?? []
+        if selectFirst { limit = pageSize }
+        let limit = limit
+        let query = ClipQuery(text: query, kind: kindFilter, limit: limit)
+        let start = ContinuousClock.now
+        // Starts right away, off the main thread, while the view is still drawing the new search text.
+        let fetch = Task.detached(priority: .userInitiated) { [store] in try await store.list(query) }
+        listTask = Task { [weak self] in
+            let items = (try? await fetch.value) ?? []
             guard let self, !Task.isCancelled, generation == self.generation else { return }
-            self.apply(items, selectFirst: selectFirst)
+            self.apply(items, selectFirst: selectFirst, limit: limit)
+            PerfLog.measure("list.applied", since: start)
+            DispatchQueue.main.async { PerfLog.measure("list.rendered", since: start) }
         }
+    }
+
+    /// Loads the next page. Called when the end of the list comes into view; does nothing
+    /// while a page is already loading or when everything is loaded.
+    func loadMore() {
+        guard hasMore else { return }
+        hasMore = false
+        limit += pageSize
+        reload()
     }
 
     func moveSelection(by delta: Int) {
@@ -81,8 +104,9 @@ final class HistoryViewModel: ObservableObject {
         kindFilter = Self.filterOrder[(index + 1) % Self.filterOrder.count]
     }
 
-    private func apply(_ items: [ClipSummary], selectFirst: Bool) {
+    private func apply(_ items: [ClipSummary], selectFirst: Bool, limit: Int) {
         flatItems = items
+        hasMore = items.count >= limit
         sections = ClipGrouping.group(items, now: Date(), calendar: .current)
             .map { ClipGroup(section: $0.section, items: $0.items) }
         let keep = !selectFirst && items.contains { $0.id == selectedID }

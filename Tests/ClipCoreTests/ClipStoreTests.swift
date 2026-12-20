@@ -46,6 +46,16 @@ final class ClipStoreTests: StoreTestCase {
         XCTAssertEqual(previews, ["üç", "iki", "bir"])
     }
 
+    func testListStopsAtLimitAndKeepsOrder() async throws {
+        let (store, _) = try makeStore()
+        let first = try await store.record(textClip("bir"), source: source("a"), at: t0)
+        try await store.record(textClip("iki"), source: source("a"), at: t0 + 1)
+        try await store.record(textClip("üç"), source: source("a"), at: t0 + 2)
+        try await store.setPinned(first, true, at: t0 + 3)
+        let previews = try await store.list(ClipQuery(limit: 2)).map(\.preview)
+        XCTAssertEqual(previews, ["bir", "üç"])
+    }
+
     func testDuplicateContentBumpsCountAndKeepsNewestSource() async throws {
         let (store, _) = try makeStore()
         let first = try await store.record(textClip("aynı"), source: source("A"), at: t0)

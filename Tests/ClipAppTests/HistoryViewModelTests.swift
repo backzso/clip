@@ -117,4 +117,63 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertEqual(model.sections.first?.section, .pinned)
         XCTAssertEqual(model.sections.first?.items.map(\.preview), ["sabit"])
     }
+
+    private func recordFive() async throws {
+        for index in 0..<5 { try await record("öğe \(index)", Double(index)) }
+    }
+
+    func testListLoadsOnePageThenMoreOnRequest() async throws {
+        try await recordFive()
+        let model = HistoryViewModel(store: store, pageSize: 2)
+        model.reset()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["öğe 4", "öğe 3"])
+        XCTAssertTrue(model.hasMore)
+        model.loadMore()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["öğe 4", "öğe 3", "öğe 2", "öğe 1"])
+        XCTAssertTrue(model.hasMore)
+        model.loadMore()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.count, 5)
+        XCTAssertFalse(model.hasMore)
+        XCTAssertEqual(model.selectedItem?.preview, "öğe 4")
+    }
+
+    func testLoadMoreTwiceBeforeTheResultLoadsOnePage() async throws {
+        try await recordFive()
+        let model = HistoryViewModel(store: store, pageSize: 2)
+        model.reset()
+        await model.settle()
+        model.loadMore()
+        model.loadMore()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.count, 4)
+    }
+
+    func testReloadKeepsLoadedPages() async throws {
+        try await recordFive()
+        let model = HistoryViewModel(store: store, pageSize: 2)
+        model.reset()
+        await model.settle()
+        model.loadMore()
+        await model.settle()
+        try await record("yeni", 10)
+        model.reload()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["yeni", "öğe 4", "öğe 3", "öğe 2"])
+    }
+
+    func testNewSearchStartsFromTheFirstPage() async throws {
+        try await recordFive()
+        let model = HistoryViewModel(store: store, pageSize: 2)
+        model.reset()
+        await model.settle()
+        model.loadMore()
+        await model.settle()
+        model.query = "öğe"
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["öğe 4", "öğe 3"])
+        XCTAssertTrue(model.hasMore)
+    }
 }

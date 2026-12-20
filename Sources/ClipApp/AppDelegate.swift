@@ -82,12 +82,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.applyRetention() }
         }
         registerHotKey()
+        // Load the list and order the panel in once, invisibly, so the first opening is quick too.
+        model.reload()
+        Task { [weak self] in
+            await self?.model.listTask?.value
+            self?.panel.prewarm()
+        }
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(inputSourceChanged),
             name: .init("com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged"),
             object: nil, suspensionBehavior: .deliverImmediately
         )
         #if DEBUG
+        DemoSeeder.seedIfRequested(into: environment.store)
         debugHooks = DebugHooks(panel: panel, model: model, settings: settings,
                                 perform: { [weak self] in _ = self?.handle($0) })
         #endif

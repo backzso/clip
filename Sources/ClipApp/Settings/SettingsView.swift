@@ -1,5 +1,6 @@
 import AppKit
 import ClipCore
+import Combine
 import SwiftUI
 
 struct SettingsView: View {

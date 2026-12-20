@@ -20,4 +20,6 @@ public enum ClipLimits {
     public static let pasteDelay: TimeInterval = 0.05
     /// Longest wait for Shift/Option/Control to be released before sending Command-V.
     public static let modifierReleaseTimeout: TimeInterval = 0.25
+    /// Entries the history list loads at a time; more load when the end of the list comes into view.
+    public static let listPageSize = 200
 }
