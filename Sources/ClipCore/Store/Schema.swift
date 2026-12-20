@@ -1,6 +1,6 @@
 /// Database schema, versioned with PRAGMA user_version.
 enum Schema {
-    static let version = 1
+    static let version = 2
 
     static func migrate(_ db: SQLiteDatabase) throws {
         try db.execute("PRAGMA journal_mode = WAL")
@@ -12,7 +12,24 @@ enum Schema {
         guard current < version else { return }
 
         try db.transaction {
-            try db.execute("""
+            if current < 1 { try createVersionOne(db) }
+            if current < 2 {
+                // Entries are ordered by a counter that goes up each time one is copied or pasted, not by
+                // the clock, so a clock set back cannot put a new copy below older ones.
+                try db.execute("""
+                    ALTER TABLE items ADD COLUMN use_order INTEGER NOT NULL DEFAULT 0;
+                    UPDATE items SET use_order = ranked.position
+                      FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY last_copied_at, id) AS position FROM items) AS ranked
+                      WHERE items.id = ranked.id;
+                    CREATE INDEX items_use_order ON items(use_order);
+                    """)
+            }
+            try db.execute("PRAGMA user_version = \(version)")
+        }
+    }
+
+    private static func createVersionOne(_ db: SQLiteDatabase) throws {
+        try db.execute("""
                 CREATE TABLE items(
                   id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, content_hash TEXT NOT NULL UNIQUE,
                   preview TEXT NOT NULL, search_text TEXT NOT NULL,
@@ -28,8 +45,6 @@ enum Schema {
                   data BLOB, blob_name TEXT, byte_count INTEGER NOT NULL,
                   PRIMARY KEY(item_id, item_index, ordinal));
                 CREATE INDEX representations_blob ON representations(blob_name) WHERE blob_name IS NOT NULL;
-                PRAGMA user_version = 1;
                 """)
-        }
     }
 }

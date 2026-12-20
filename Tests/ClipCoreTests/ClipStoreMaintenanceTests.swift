@@ -92,6 +92,15 @@ final class ClipStoreMaintenanceTests: StoreTestCase {
         XCTAssertEqual(left, ["sabit 1", "sabit 2", "öğe 6", "öğe 5", "öğe 4", "öğe 3", "öğe 2"])
     }
 
+    func testRetentionByCountKeepsTheLatestCopyEvenIfTheClockWentBack() async throws {
+        let (store, _) = try makeStore()
+        try await store.record(textClip("önce"), source: source("a"), at: t0 + 100)
+        try await store.record(textClip("sonra"), source: source("a"), at: t0)
+        try await store.applyRetention(maxAge: 1_000_000_000, maxItems: 1, now: t0 + 200)
+        let previews = try await store.list(ClipQuery()).map(\.preview)
+        XCTAssertEqual(previews, ["sonra"])
+    }
+
     func testRetentionWithNothingToDeleteReturnsZero() async throws {
         let (store, _) = try makeStore()
         try await store.record(textClip("a"), source: .unknown, at: t0)

@@ -46,6 +46,23 @@ final class ClipStoreTests: StoreTestCase {
         XCTAssertEqual(previews, ["üç", "iki", "bir"])
     }
 
+    func testNewCopyGoesFirstEvenIfTheClockWentBack() async throws {
+        let (store, _) = try makeStore()
+        try await store.record(textClip("önce"), source: source("a"), at: t0 + 100)
+        try await store.record(textClip("sonra"), source: source("a"), at: t0)
+        let previews = try await store.list(ClipQuery()).map(\.preview)
+        XCTAssertEqual(previews, ["sonra", "önce"])
+    }
+
+    func testPastedEntryGoesFirstEvenIfTheClockWentBack() async throws {
+        let (store, _) = try makeStore()
+        let first = try await store.record(textClip("bir"), source: source("a"), at: t0)
+        try await store.record(textClip("iki"), source: source("a"), at: t0 + 100)
+        try await store.markUsed(first, at: t0 + 50)
+        let previews = try await store.list(ClipQuery()).map(\.preview)
+        XCTAssertEqual(previews, ["bir", "iki"])
+    }
+
     func testListStopsAtLimitAndKeepsOrder() async throws {
         let (store, _) = try makeStore()
         let first = try await store.record(textClip("bir"), source: source("a"), at: t0)

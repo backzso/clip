@@ -107,8 +107,10 @@ public actor ClipStore {
 
     /// The entry was pasted or copied again from the history: it moves to the top.
     public func markUsed(_ id: ClipID, at date: Date) throws {
-        try db.run("UPDATE items SET last_copied_at = ?, copy_count = copy_count + 1 WHERE id = ?",
-                   [.double(date.timeIntervalSince1970), .int(id.rawValue)])
+        try db.run("""
+            UPDATE items SET last_copied_at = ?, copy_count = copy_count + 1, use_order = \(Self.nextUseOrder)
+            WHERE id = ?
+            """, [.double(date.timeIntervalSince1970), .int(id.rawValue)])
     }
 
     /// Pinned entries stay at the top in the order they were pinned and are never removed automatically.
@@ -135,7 +137,7 @@ public actor ClipStore {
         let byCount = try deleteItems(
             where: """
                 pinned_at IS NULL AND id NOT IN (
-                  SELECT id FROM items WHERE pinned_at IS NULL ORDER BY last_copied_at DESC LIMIT ?)
+                  SELECT id FROM items WHERE pinned_at IS NULL ORDER BY use_order DESC LIMIT ?)
                 """,
             [.int(Int64(max(0, maxItems)))]
         )
@@ -144,7 +146,7 @@ public actor ClipStore {
 
     // MARK: Reading
 
-    /// Pinned entries first (in pin order), then the rest from newest to oldest.
+    /// Pinned entries first (in pin order), then the rest from the one copied or pasted last.
     public func list(_ query: ClipQuery) throws -> [ClipSummary] {
         var sql = "SELECT \(Self.summaryColumns) FROM items WHERE 1 = 1"
         var values: [SQLiteValue] = []
@@ -156,7 +158,7 @@ public actor ClipStore {
             sql += " AND instr(search_text, ?) > 0"
             values.append(.text(token))
         }
-        sql += " ORDER BY pinned_at IS NULL, pinned_at ASC, last_copied_at DESC"
+        sql += " ORDER BY pinned_at IS NULL, pinned_at ASC, use_order DESC"
         if let limit = query.limit {
             sql += " LIMIT ?"
             values.append(.int(Int64(limit)))
@@ -229,6 +231,9 @@ public actor ClipStore {
 
     // MARK: Internals
 
+    /// One more than the highest order so far: the entry copied or pasted last comes first.
+    private static let nextUseOrder = "(SELECT COALESCE(MAX(use_order), 0) + 1 FROM items)"
+
     private static let summaryColumns = """
         id, kind, preview, char_count, word_count, image_width, image_height, file_count, byte_count, \
         source_bundle_id, source_name, source_is_remote, first_copied_at, last_copied_at, copy_count, \
@@ -273,7 +278,7 @@ public actor ClipStore {
                 UPDATE items SET kind = ?, preview = ?, search_text = ?, char_count = ?, word_count = ?,
                   image_width = ?, image_height = ?, file_count = ?, byte_count = ?,
                   source_bundle_id = ?, source_name = ?, source_is_remote = ?,
-                  last_copied_at = ?, copy_count = copy_count + 1
+                  last_copied_at = ?, copy_count = copy_count + 1, use_order = \(Self.nextUseOrder)
                 WHERE id = ?
                 """, values + [time, .int(id)])
             replacedBlobs += try blobNames(itemID: id)
@@ -282,8 +287,8 @@ public actor ClipStore {
             try db.run("""
                 INSERT INTO items(kind, preview, search_text, char_count, word_count, image_width, image_height,
                   file_count, byte_count, source_bundle_id, source_name, source_is_remote,
-                  first_copied_at, last_copied_at, content_hash)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  first_copied_at, last_copied_at, content_hash, use_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \(Self.nextUseOrder))
                 """, values + [time, time, .text(clip.contentHash)])
             id = db.lastInsertRowID
         }
