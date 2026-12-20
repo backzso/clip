@@ -4,6 +4,9 @@ import Foundation
 public enum ClipLimits {
     /// Largest single clipboard item that is stored (50 MB).
     public static let maxItemBytes = 52_428_800
+    /// A TIFF that is the only picture in a copy may be read up to this size (128 MB): it is stored
+    /// as PNG, and only the PNG has to fit maxItemBytes.
+    public static let maxImageReadBytes = 134_217_728
     /// Characters of text shown in the preview pane.
     public static let previewCharacters = 20_000
     /// Characters of text that are searchable.

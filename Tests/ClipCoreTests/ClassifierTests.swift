@@ -153,4 +153,22 @@ final class ClassifierTests: XCTestCase {
         XCTAssertEqual(clip.kind, .text)
         XCTAssertEqual(clip.preview, "Merhaba dünya & sen")
     }
+
+    func testDropsAClipWhoseStoredFormIsOverTheLimit() {
+        let snapshot = PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
+            PasteboardRepresentation(type: "public.utf8-plain-text", data: Data("merhaba".utf8)),
+        ])])
+        XCTAssertNil(Classifier.classify(snapshot, maxBytes: 3))
+        XCTAssertNotNil(Classifier.classify(snapshot, maxBytes: 100))
+    }
+
+    func testImageLimitCountsTheStoredPNG() throws {
+        let tiff = TestImages.tiff(width: 64, height: 64)
+        let snapshot = PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
+            PasteboardRepresentation(type: "public.tiff", data: tiff),
+        ])])
+        let clip = try XCTUnwrap(Classifier.classify(snapshot, maxBytes: tiff.count - 1))
+        XCTAssertEqual(clip.kind, .image)
+        XCTAssertLessThan(clip.metadata.byteCount, tiff.count)
+    }
 }

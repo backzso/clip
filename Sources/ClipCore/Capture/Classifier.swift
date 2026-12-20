@@ -37,7 +37,14 @@ public struct ClassifiedClip: Equatable, Sendable {
 
 /// Decides what a copy is, in this order: file, image, link, text.
 public enum Classifier {
-    public static func classify(_ snapshot: PasteboardSnapshot) -> ClassifiedClip? {
+    /// Nil when the copy holds nothing Clip keeps, or when what Clip would store (for an image,
+    /// its PNG) is larger than `maxBytes`.
+    public static func classify(_ snapshot: PasteboardSnapshot, maxBytes: Int = ClipLimits.maxItemBytes) -> ClassifiedClip? {
+        guard let clip = classifyAnySize(snapshot), clip.metadata.byteCount <= maxBytes else { return nil }
+        return clip
+    }
+
+    private static func classifyAnySize(_ snapshot: PasteboardSnapshot) -> ClassifiedClip? {
         let fileURLs = snapshot.fileURLs
         if !fileURLs.isEmpty {
             return fileClip(snapshot, urls: fileURLs)

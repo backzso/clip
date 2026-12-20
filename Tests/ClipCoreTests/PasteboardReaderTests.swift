@@ -119,4 +119,18 @@ final class PasteboardReaderTests: XCTestCase {
         }
         XCTAssertEqual(snapshot.data(forType: "public.tiff"), tiff)
     }
+
+    func testReadsATIFFPastTheItemLimitWhenItIsTheOnlyImage() {
+        // A large photo copied from Preview comes as TIFF alone. It is stored as PNG, so only the PNG
+        // has to fit the item limit; the TIFF has its own, higher ceiling.
+        let tiff = TestImages.tiff(width: 8, height: 8)
+        let item = NSPasteboardItem()
+        item.setData(tiff, forType: .tiff)
+        pasteboard.writeObjects([item])
+        guard case .snapshot(let snapshot) = PasteboardReader.read(pasteboard, maxBytes: 100, maxImageBytes: 1_000_000) else {
+            return XCTFail("the TIFF is under its own ceiling")
+        }
+        XCTAssertEqual(snapshot.data(forType: "public.tiff"), tiff)
+        XCTAssertEqual(PasteboardReader.read(pasteboard, maxBytes: 100, maxImageBytes: 100), .tooLarge)
+    }
 }
