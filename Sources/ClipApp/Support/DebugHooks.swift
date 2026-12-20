@@ -50,6 +50,7 @@ final class DebugHooks: NSObject {
     @objc private func handle(_ notification: Notification) {
         guard let object = notification.object as? String,
               let command = Self.command(in: object, token: token) else { return }
+        debugLog.info("command \(command, privacy: .public)")
         switch command {
         case "show": panel.show()
         case "hide": panel.hide()
