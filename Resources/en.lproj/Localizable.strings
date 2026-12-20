@@ -36,3 +36,12 @@
 "Actions" = "Actions";
 "Copy something and it shows up here." = "Copy something and it shows up here.";
 "No matches" = "No matches";
+"Copied. Press ⌘V to paste." = "Copied. Press ⌘V to paste.";
+"Copied" = "Copied";
+"Paste as Plain Text" = "Paste as Plain Text";
+"Copy" = "Copy";
+"Pin" = "Pin";
+"Unpin" = "Unpin";
+"Open Link" = "Open Link";
+"Show in Finder" = "Show in Finder";
+"Delete" = "Delete";

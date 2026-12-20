@@ -53,6 +53,13 @@ final class PanelController {
         panel.orderOut(nil)
     }
 
+    /// Opens a menu above the footer, at the right edge of the panel.
+    func popUpMenu(_ menu: NSMenu) {
+        guard let view = panel.contentView else { return }
+        let location = NSPoint(x: Self.size.width - menu.size.width - 16, y: 44 + menu.size.height)
+        menu.popUp(positioning: nil, at: location, in: view)
+    }
+
     /// A stretchable rounded rectangle that clips the blurred background to the panel's shape.
     private static func roundedMask(radius: CGFloat) -> NSImage {
         let edge = radius * 2 + 1

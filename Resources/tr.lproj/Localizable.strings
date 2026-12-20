@@ -36,3 +36,12 @@
 "Actions" = "Eylemler";
 "Copy something and it shows up here." = "Bir şey kopyalayın, burada görünür.";
 "No matches" = "Sonuç yok";
+"Copied. Press ⌘V to paste." = "Kopyalandı. Yapıştırmak için ⌘V'ye basın.";
+"Copied" = "Kopyalandı";
+"Paste as Plain Text" = "Düz Metin Olarak Yapıştır";
+"Copy" = "Kopyala";
+"Pin" = "Sabitle";
+"Unpin" = "Sabitlemeyi Kaldır";
+"Open Link" = "Bağlantıyı Aç";
+"Show in Finder" = "Finder'da Göster";
+"Delete" = "Sil";

@@ -1,0 +1,157 @@
+import AppKit
+import ClipCore
+
+/// Carries out what the user picks in the panel: paste, copy, pin, delete, open.
+@MainActor
+final class PasteCoordinator {
+    private let store: ClipStore
+    private let model: HistoryViewModel
+    private let pasteboard: NSPasteboard
+    private let preferences: () -> ClipPreferences
+    private let ignoreCurrentChange: () -> Void
+    private let hidePanel: () -> Void
+    private let isTrusted: () -> Bool
+    private let postPaste: () -> Void
+    private let toast: (String) -> Void
+    private let openURL: (URL) -> Void
+    private let revealInFinder: ([URL]) -> Void
+    /// The action in progress, if any.
+    var pending: Task<Void, Never>?
+
+    init(
+        store: ClipStore,
+        model: HistoryViewModel,
+        pasteboard: NSPasteboard,
+        preferences: @escaping () -> ClipPreferences,
+        ignoreCurrentChange: @escaping () -> Void,
+        hidePanel: @escaping () -> Void,
+        isTrusted: @escaping () -> Bool,
+        postPaste: @escaping () -> Void,
+        toast: @escaping (String) -> Void,
+        openURL: @escaping (URL) -> Void,
+        revealInFinder: @escaping ([URL]) -> Void
+    ) {
+        self.store = store
+        self.model = model
+        self.pasteboard = pasteboard
+        self.preferences = preferences
+        self.ignoreCurrentChange = ignoreCurrentChange
+        self.hidePanel = hidePanel
+        self.isTrusted = isTrusted
+        self.postPaste = postPaste
+        self.toast = toast
+        self.openURL = openURL
+        self.revealInFinder = revealInFinder
+    }
+
+    convenience init(environment: AppEnvironment, panel: PanelController, model: HistoryViewModel) {
+        #if CLIP_APP_STORE
+        let isTrusted: () -> Bool = { false }
+        let postPaste: () -> Void = {}
+        #else
+        let isTrusted: () -> Bool = { AccessibilityPermission.isTrusted }
+        let postPaste: () -> Void = { PasteEventPoster.postPaste() }
+        #endif
+        self.init(
+            store: environment.store,
+            model: model,
+            pasteboard: .general,
+            preferences: { [unowned environment] in environment.current },
+            ignoreCurrentChange: { [unowned environment] in environment.capture.ignoreCurrentChange() },
+            hidePanel: { [unowned panel] in panel.hide() },
+            isTrusted: isTrusted,
+            postPaste: postPaste,
+            toast: { Toast.show($0) },
+            openURL: { NSWorkspace.shared.open($0) },
+            revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting($0) }
+        )
+    }
+
+    /// Returns false for commands the panel itself handles (moving, filtering, Escape, Settings, the menu).
+    func handle(_ command: PanelCommand) -> Bool {
+        switch command {
+        case .paste(let mode):
+            if let item = model.selectedItem { paste(item, mode: mode) }
+            return true
+        case .copyOnly:
+            if let item = model.selectedItem { copy(item) }
+            return true
+        case .pasteIndex(let index):
+            if model.flatItems.indices.contains(index) { paste(model.flatItems[index], mode: .original) }
+            return true
+        case .togglePin:
+            if let item = model.selectedItem { togglePin(item) }
+            return true
+        case .delete:
+            if let item = model.selectedItem { delete(item) }
+            return true
+        case .moveSelection, .cycleKindFilter, .openSettings, .escape, .showActions:
+            return false
+        }
+    }
+
+    /// Puts the entry on the pasteboard, closes the panel and sends Command-V to the app the user was in.
+    func paste(_ item: ClipSummary, mode: PasteMode) {
+        pending = Task {
+            guard await self.writeToPasteboard(item, mode: mode) else { return }
+            self.hidePanel()
+            if self.preferences().autoPaste && self.isTrusted() {
+                try? await Task.sleep(for: .seconds(ClipLimits.pasteDelay))
+                self.postPaste()
+            } else {
+                self.toast(String(localized: "Copied. Press ⌘V to paste."))
+            }
+            try? await self.store.markUsed(item.id, at: Date())
+        }
+    }
+
+    func copy(_ item: ClipSummary) {
+        pending = Task {
+            guard await self.writeToPasteboard(item, mode: .original) else { return }
+            self.hidePanel()
+            self.toast(String(localized: "Copied"))
+            try? await self.store.markUsed(item.id, at: Date())
+        }
+    }
+
+    func openSelectedLink() {
+        guard let item = model.selectedItem, item.kind == .link, let url = URL(string: item.preview) else { return }
+        hidePanel()
+        openURL(url)
+    }
+
+    func revealSelectedFiles() {
+        guard let detail = model.detail, detail.summary.kind == .file, !detail.fileURLs.isEmpty else { return }
+        hidePanel()
+        revealInFinder(detail.fileURLs)
+    }
+
+    private func writeToPasteboard(_ item: ClipSummary, mode: PasteMode) async -> Bool {
+        guard let items = try? await store.representations(item.id), !items.isEmpty else { return false }
+        PasteboardWriter.write(items, kind: item.kind, mode: mode, to: pasteboard)
+        // After the write, so the monitor does not store the paste as a new copy.
+        ignoreCurrentChange()
+        return true
+    }
+
+    private func togglePin(_ item: ClipSummary) {
+        pending = Task {
+            try? await store.setPinned(item.id, !item.isPinned, at: Date())
+            model.reload()
+            await model.listTask?.value
+        }
+    }
+
+    /// Deletes the entry and selects the one below it (or above, for the last row).
+    private func delete(_ item: ClipSummary) {
+        let items = model.flatItems
+        let index = items.firstIndex { $0.id == item.id } ?? 0
+        let next = items.indices.contains(index + 1) ? items[index + 1].id : (index > 0 ? items[index - 1].id : nil)
+        pending = Task {
+            try? await store.delete(item.id)
+            model.selectedID = next
+            model.reload()
+            await model.listTask?.value
+        }
+    }
+}

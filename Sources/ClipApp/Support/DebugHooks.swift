@@ -1,21 +1,25 @@
 #if DEBUG
 import AppKit
+import ClipCore
 import OSLog
 
 /// Development-only remote control, so the panel can be checked without a person at the keyboard.
 /// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
 ///   show, hide, toggle, state, filter, reload, query:<text>, move:<delta>,
+///   ax-prompt, paste, paste-plain, copy, pin, delete,
 ///   snapshot:<absolute path of a PNG to write>
 /// Results are written to the unified log (subsystem dev.backz.clip, category debug).
 @MainActor
 final class DebugHooks: NSObject {
     private let panel: PanelController
     private let model: HistoryViewModel
+    private let perform: (PanelCommand) -> Void
     private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
 
-    init(panel: PanelController, model: HistoryViewModel) {
+    init(panel: PanelController, model: HistoryViewModel, perform: @escaping (PanelCommand) -> Void) {
         self.panel = panel
         self.model = model
+        self.perform = perform
         super.init()
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(handle(_:)), name: .init("dev.backz.clip.debug"),
@@ -32,6 +36,12 @@ final class DebugHooks: NSObject {
         case "state": logState()
         case "filter": model.cycleKindFilter()
         case "reload": model.reload()
+        case "ax-prompt": AccessibilityPermission.prompt()
+        case "paste": perform(.paste(.original))
+        case "paste-plain": perform(.paste(.plainText))
+        case "copy": perform(.copyOnly)
+        case "pin": perform(.togglePin)
+        case "delete": perform(.delete)
         default:
             if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))

@@ -1,10 +1,20 @@
 import AppKit
 
+/// Holds the "stored" callback for the background consumer. Set and called on the main thread only.
+private final class StoredCallback: @unchecked Sendable {
+    var action: (() -> Void)?
+}
+
 /// Connects the pasteboard monitor to the store: copies are classified and stored one at a time, in order.
-/// Use it from the main thread; only the background consumer reads `onStored`, and it does so on the main actor.
-public final class CaptureService: @unchecked Sendable {
+/// Use it from the main thread.
+public final class CaptureService {
     /// Called on the main thread after each stored copy.
-    public var onStored: (() -> Void)?
+    public var onStored: (() -> Void)? {
+        get { callback.action }
+        set { callback.action = newValue }
+    }
+
+    private let callback = StoredCallback()
 
     private var monitor: PasteboardMonitor!
     private let continuation: AsyncStream<CapturedSnapshot>.Continuation
@@ -28,7 +38,7 @@ public final class CaptureService: @unchecked Sendable {
             nameForBundleID: nameForBundleID,
             onCapture: { continuation.yield($0) }
         )
-        consumer = Task.detached(priority: .utility) { [weak self] in
+        consumer = Task.detached(priority: .utility) { [callback] in
             for await captured in stream {
                 guard let clip = Classifier.classify(captured.snapshot) else { continue }
                 do {
@@ -36,7 +46,7 @@ public final class CaptureService: @unchecked Sendable {
                 } catch {
                     continue
                 }
-                await MainActor.run { self?.onStored?() }
+                await MainActor.run { callback.action?() }
             }
         }
     }

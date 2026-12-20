@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var environment: AppEnvironment!
     private var panel: PanelController!
     private var model: HistoryViewModel!
+    private var coordinator: PasteCoordinator!
     private let hotKey = GlobalHotKey()
     private var retentionTimer: Timer?
     #if DEBUG
@@ -34,7 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         model = HistoryViewModel(store: environment.store)
-        panel = PanelController(rootView: HistoryView(model: model))
+        panel = PanelController(rootView: HistoryView(
+            model: model,
+            onActivate: { [weak self] item in self?.coordinator.paste(item, mode: .original) },
+            onShowActions: { [weak self] in self?.showActions() }
+        ))
+        coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)
         panel.onWillShow = { [weak self] in
             guard let self else { return }
             self.model.targetAppName = self.panel.previousApp?.localizedName
@@ -60,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil, suspensionBehavior: .deliverImmediately
         )
         #if DEBUG
-        debugHooks = DebugHooks(panel: panel, model: model)
+        debugHooks = DebugHooks(panel: panel, model: model, perform: { [weak self] in _ = self?.handle($0) })
         #endif
     }
 
@@ -81,9 +87,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 model.query = ""
             }
             return true
-        default:
+        case .showActions:
+            showActions()
+            return true
+        case .openSettings:
             return false
+        default:
+            return coordinator.handle(command)
         }
+    }
+
+    private func showActions() {
+        guard let item = model.selectedItem else { return }
+        let menu = ActionsMenu.make(
+            for: item,
+            targetAppName: model.targetAppName,
+            perform: { [weak self] command in _ = self?.handle(command) },
+            openLink: { [weak self] in self?.coordinator.openSelectedLink() },
+            revealFiles: { [weak self] in self?.coordinator.revealSelectedFiles() }
+        )
+        panel.popUpMenu(menu)
     }
 
     // MARK: Hotkey
