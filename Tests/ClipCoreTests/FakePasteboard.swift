@@ -8,10 +8,14 @@ final class FakePasteboard: PasteboardSource {
     var strings: [String: String] = [:]
     var result: SnapshotReadResult = .empty
     private(set) var readSnapshotCallCount = 0
+    private(set) var stringReadCount = 0
 
     func currentTypeIdentifiers() -> [String] { types }
 
-    func string(forTypeIdentifier type: String) -> String? { strings[type] }
+    func string(forTypeIdentifier type: String) -> String? {
+        stringReadCount += 1
+        return strings[type]
+    }
 
     func readSnapshot(maxBytes: Int) -> SnapshotReadResult {
         readSnapshotCallCount += 1

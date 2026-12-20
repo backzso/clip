@@ -46,6 +46,14 @@ final class PasteboardMonitorTests: XCTestCase {
         XCTAssertEqual(pasteboard.readSnapshotCallCount, 0)
     }
 
+    func testIgnoredTypeNeverReadsTheSourceMarker() {
+        pasteboard.copy("parola", extraTypes: ["org.nspasteboard.ConcealedType", "org.nspasteboard.source"],
+                        strings: ["org.nspasteboard.source": "com.example.vault"])
+        monitor.poll()
+        XCTAssertEqual(captured.count, 0)
+        XCTAssertEqual(pasteboard.stringReadCount, 0)
+    }
+
     func testExcludedFrontmostAppNeverReadsData() {
         frontmost = ClipSource(bundleIdentifier: "com.apple.Passwords", name: "Passwords")
         pasteboard.copy("parola")

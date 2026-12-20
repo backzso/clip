@@ -84,8 +84,11 @@ public final class PasteboardMonitor {
         lastChangeCount = changeCount
 
         let types = pasteboard.currentTypeIdentifiers()
+        let filter = filter()
+        // Types alone first: a private copy is left before anything on it is read, even its source marker.
+        guard filter.skipReason(types: types, sourceBundleID: nil) == nil else { return }
         let source = source(for: types)
-        guard filter().skipReason(types: types, sourceBundleID: source.bundleIdentifier) == nil else { return }
+        guard filter.skipReason(types: types, sourceBundleID: source.bundleIdentifier) == nil else { return }
         guard case .snapshot(let snapshot) = pasteboard.readSnapshot(maxBytes: ClipLimits.maxItemBytes) else { return }
         onCapture(CapturedSnapshot(snapshot: snapshot, source: source, date: now()))
     }
