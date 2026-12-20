@@ -1,0 +1,64 @@
+import AppKit
+import ClipCore
+import SwiftUI
+
+/// Owns the history panel: created once and kept, then shown centred on the screen under the pointer.
+@MainActor
+final class PanelController {
+    static let size = NSSize(width: 780, height: 480)
+
+    private let panel: HistoryPanel
+    /// The app that was frontmost when the panel opened; it receives the paste.
+    private(set) var previousApp: NSRunningApplication?
+    var onWillShow: (() -> Void)?
+    var onCommand: ((PanelCommand) -> Bool)? {
+        didSet { panel.onCommand = onCommand }
+    }
+
+    var isVisible: Bool { panel.isVisible }
+
+    init<Content: View>(rootView: Content) {
+        panel = HistoryPanel(size: Self.size)
+        let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: Self.size))
+        background.material = .popover
+        background.blendingMode = .behindWindow
+        background.state = .active
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.frame = background.bounds
+        hosting.autoresizingMask = [.width, .height]
+        background.addSubview(hosting)
+        panel.contentView = background
+        panel.onResignKey = { [weak self] in self?.hide() }
+    }
+
+    func toggle() {
+        isVisible ? hide() : show()
+    }
+
+    func show() {
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        if frontmost?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+            previousApp = frontmost
+        }
+        onWillShow?()
+        placeOnScreenUnderPointer()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func hide() {
+        guard panel.isVisible else { return }
+        panel.orderOut(nil)
+    }
+
+    private func placeOnScreenUnderPointer() {
+        let pointer = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        panel.setFrameOrigin(NSPoint(x: area.midX - Self.size.width / 2, y: area.midY - Self.size.height / 2))
+    }
+
+    #if DEBUG
+    /// The panel window, for the debug hooks.
+    var debugWindow: NSWindow { panel }
+    #endif
+}

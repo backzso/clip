@@ -1,0 +1,62 @@
+#if DEBUG
+import AppKit
+import OSLog
+
+/// Development-only remote control, so the panel can be checked without a person at the keyboard.
+/// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
+///   show, hide, toggle, state, snapshot:<absolute path of a PNG to write>
+/// Results are written to the unified log (subsystem dev.backz.clip, category debug).
+@MainActor
+final class DebugHooks: NSObject {
+    private let panel: PanelController
+    private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
+
+    init(panel: PanelController) {
+        self.panel = panel
+        super.init()
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(handle(_:)), name: .init("dev.backz.clip.debug"),
+            object: nil, suspensionBehavior: .deliverImmediately
+        )
+    }
+
+    @objc private func handle(_ notification: Notification) {
+        guard let command = notification.object as? String else { return }
+        switch command {
+        case "show": panel.show()
+        case "hide": panel.hide()
+        case "toggle": panel.toggle()
+        case "state": logState()
+        default:
+            if command.hasPrefix("snapshot:") {
+                snapshot(to: String(command.dropFirst("snapshot:".count)))
+            }
+        }
+    }
+
+    private func logState() {
+        let window = panel.debugWindow
+        let frontmost = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
+        let screen = window.screen?.visibleFrame ?? .zero
+        debugLog.info("""
+            state visible=\(window.isVisible, privacy: .public) key=\(window.isKeyWindow, privacy: .public) \
+            frame=\(NSStringFromRect(window.frame), privacy: .public) screen=\(NSStringFromRect(screen), privacy: .public) \
+            frontmost=\(frontmost, privacy: .public) previous=\(self.panel.previousApp?.localizedName ?? "-", privacy: .public) \
+            appActive=\(NSApp.isActive, privacy: .public)
+            """)
+    }
+
+    private func snapshot(to path: String) {
+        guard let view = panel.debugWindow.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        guard let png = rep.representation(using: .png, properties: [:]) else { return }
+        do {
+            try png.write(to: URL(fileURLWithPath: path))
+            debugLog.info("snapshot written \(path, privacy: .public)")
+        } catch {
+            debugLog.error("snapshot failed \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+#endif

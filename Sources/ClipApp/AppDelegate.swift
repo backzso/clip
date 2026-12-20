@@ -1,11 +1,101 @@
 import AppKit
+import ClipCore
+import OSLog
+import SwiftUI
 
+let log = Logger(subsystem: "dev.backz.clip", category: "app")
+
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
+    private var environment: AppEnvironment!
+    private var panel: PanelController!
+    private let hotKey = GlobalHotKey()
+    private var retentionTimer: Timer?
+    #if DEBUG
+    private var debugHooks: DebugHooks?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        setUpStatusItem()
 
+        do {
+            environment = try AppEnvironment(appName: Bundle.main.appName)
+        } catch {
+            log.error("Cannot open the history store: \(String(describing: error), privacy: .public)")
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Clip cannot open its history.")
+            alert.informativeText = String(describing: error)
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+
+        panel = PanelController(rootView: Text("Clip").frame(maxWidth: .infinity, maxHeight: .infinity))
+        panel.onCommand = { [weak self] command in
+            guard let self else { return false }
+            if command == .escape {
+                self.panel.hide()
+                return true
+            }
+            return false
+        }
+
+        environment.capture.start()
+        applyRetention()
+        retentionTimer = Timer.scheduledTimer(withTimeInterval: 3_600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyRetention() }
+        }
+        registerHotKey()
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(inputSourceChanged),
+            name: .init("com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged"),
+            object: nil, suspensionBehavior: .deliverImmediately
+        )
+        #if DEBUG
+        debugHooks = DebugHooks(panel: panel)
+        #endif
+    }
+
+    // MARK: Hotkey
+
+    private func registerHotKey() {
+        let combo = environment.current.customHotKey
+            ?? HotKeyCombo.defaultCombo(vKeyCode: UInt32(KeyCodeResolver.currentKeyCode(for: "v")))
+        do {
+            try hotKey.register(combo) { [weak self] in
+                MainActor.assumeIsolated { self?.panel.toggle() }
+            }
+            log.info("Hotkey registered: key \(combo.keyCode, privacy: .public) modifiers \(combo.modifiers, privacy: .public)")
+        } catch {
+            log.error("Hotkey registration failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// The default shortcut follows the layout's "V" key, so it is registered again when the layout changes.
+    @objc private func inputSourceChanged() {
+        guard environment.current.customHotKey == nil else { return }
+        registerHotKey()
+    }
+
+    // MARK: Retention
+
+    private func applyRetention() {
+        let preferences = environment.current
+        let store = environment.store
+        Task.detached(priority: .background) {
+            _ = try? await store.applyRetention(
+                maxAge: TimeInterval(preferences.retentionDays) * 86_400,
+                maxItems: preferences.maxItems,
+                now: Date()
+            )
+        }
+    }
+
+    // MARK: Status item
+
+    private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clip")
         let menu = NSMenu()
