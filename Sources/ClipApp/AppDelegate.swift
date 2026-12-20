@@ -95,8 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         #if DEBUG
         DemoSeeder.seedIfRequested(into: environment.store)
-        debugHooks = DebugHooks(panel: panel, model: model, settings: settings,
-                                perform: { [weak self] in _ = self?.handle($0) })
+        if let token = DebugHooks.launchToken() {
+            debugHooks = DebugHooks(token: token, panel: panel, model: model, settings: settings,
+                                    perform: { [weak self] in _ = self?.handle($0) })
+        }
         #endif
 
         onboarding.showIfNeeded()

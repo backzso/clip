@@ -4,11 +4,13 @@ import ClipCore
 import OSLog
 
 /// Development-only remote control, so the panel can be checked without a person at the keyboard.
-/// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
+/// Off unless the app is launched with `-debugHooksToken <token>` (16 characters or more). Then it
+/// listens for the distributed notification "dev.backz.clip.debug" whose object is "<token> <command>":
 ///   show, hide, toggle, state, filter, reload, query:<text>, type:<text>, move:<delta>,
 ///   ax-prompt, paste, paste-plain, copy, pin, delete, settings, snapshot-settings:<path>,
 ///   snapshot:<absolute path of a PNG to write>
-/// Results are written to the unified log (subsystem dev.backz.clip, category debug).
+/// Notifications without the token are ignored. Results go to the unified log
+/// (subsystem dev.backz.clip, category debug).
 @MainActor
 final class DebugHooks: NSObject {
     private let panel: PanelController
@@ -16,9 +18,24 @@ final class DebugHooks: NSObject {
     private let perform: (PanelCommand) -> Void
     private let settings: SettingsWindowController
     private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
+    private let token: String
 
-    init(panel: PanelController, model: HistoryViewModel, settings: SettingsWindowController,
+    /// The token given at launch, or nil (hooks stay off) when there is none or it is shorter than 16 characters.
+    static func launchToken(from defaults: UserDefaults = .standard) -> String? {
+        guard let token = defaults.string(forKey: "debugHooksToken"), token.count >= 16 else { return nil }
+        return token
+    }
+
+    /// The command in a notification's object, or nil unless the object starts with the token and a space.
+    static func command(in object: String, token: String) -> String? {
+        let prefix = token + " "
+        guard object.hasPrefix(prefix) else { return nil }
+        return String(object.dropFirst(prefix.count))
+    }
+
+    init(token: String, panel: PanelController, model: HistoryViewModel, settings: SettingsWindowController,
          perform: @escaping (PanelCommand) -> Void) {
+        self.token = token
         self.panel = panel
         self.model = model
         self.settings = settings
@@ -31,7 +48,8 @@ final class DebugHooks: NSObject {
     }
 
     @objc private func handle(_ notification: Notification) {
-        guard let command = notification.object as? String else { return }
+        guard let object = notification.object as? String,
+              let command = Self.command(in: object, token: token) else { return }
         switch command {
         case "show": panel.show()
         case "hide": panel.hide()

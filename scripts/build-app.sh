@@ -2,7 +2,8 @@
 # Builds build/<APP_NAME>.app from the Swift package and signs it.
 # usage: scripts/build-app.sh [debug|release]
 #   CLIP_APP_STORE=1     build the App Store variant (no auto-paste)
-#   CLIP_DEBUG_HOOKS=1   keep the development hooks in a release build (performance checks)
+#   CLIP_DEBUG_HOOKS=1   keep the development hooks in a release build (performance checks);
+#                        they stay off unless the app is launched with -debugHooksToken <token>
 #   CLIP_SIGN_IDENTITY   codesign identity; defaults to ad-hoc ("-").
 #                        scripts/signing.local.sh (not in git) may export it.
 set -euo pipefail
