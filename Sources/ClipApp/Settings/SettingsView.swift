@@ -1,0 +1,177 @@
+import AppKit
+import ClipCore
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var environment: AppEnvironment
+
+    var body: some View {
+        TabView {
+            GeneralSettings(environment: environment)
+                .tabItem { Label(String(localized: "General"), systemImage: "gearshape") }
+            HistorySettings(environment: environment)
+                .tabItem { Label(String(localized: "History"), systemImage: "clock") }
+            PrivacySettings(environment: environment)
+                .tabItem { Label(String(localized: "Privacy"), systemImage: "hand.raised") }
+        }
+        .frame(width: 520, height: 420)
+    }
+}
+
+/// A binding that saves through AppEnvironment.apply.
+@MainActor
+private func preferenceBinding<Value>(_ environment: AppEnvironment, _ keyPath: WritableKeyPath<ClipPreferences, Value>) -> Binding<Value> {
+    Binding(
+        get: { environment.current[keyPath: keyPath] },
+        set: { value in
+            var updated = environment.current
+            updated[keyPath: keyPath] = value
+            environment.apply(updated)
+        }
+    )
+}
+
+private struct GeneralSettings: View {
+    @ObservedObject var environment: AppEnvironment
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var launchError = false
+    @State private var trusted = AccessibilityPermission.isTrusted
+    private let permissionTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent(String(localized: "Shortcut")) {
+                    HotKeyRecorder(environment: environment)
+                }
+                if environment.hotKeyStatus == .taken {
+                    Text("This shortcut is used by another app.")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+                Toggle(String(localized: "Launch at login"), isOn: Binding(
+                    get: { launchAtLogin },
+                    set: { enabled in
+                        do {
+                            try LaunchAtLogin.set(enabled)
+                            launchError = false
+                        } catch {
+                            launchError = true
+                        }
+                        launchAtLogin = LaunchAtLogin.isEnabled
+                    }
+                ))
+                if launchError {
+                    Text("Launch at login could not be changed.")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+                Toggle(String(localized: "Show menu bar icon"), isOn: preferenceBinding(environment, \.showMenuBarIcon))
+                if !environment.current.showMenuBarIcon {
+                    Text("When hidden, open Clip again to reach Settings.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            #if !CLIP_APP_STORE
+            Section {
+                Toggle(String(localized: "Paste automatically"), isOn: preferenceBinding(environment, \.autoPaste))
+                HStack {
+                    Text(trusted
+                         ? String(localized: "Accessibility access is on.")
+                         : String(localized: "Accessibility access is off. Clip copies the item and you press ⌘V."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if !trusted {
+                        Button(String(localized: "Open System Settings")) {
+                            AccessibilityPermission.prompt()
+                            AccessibilityPermission.openSystemSettings()
+                        }
+                    }
+                }
+            }
+            #endif
+            Section {
+                HStack {
+                    Text("Clip \(Bundle.main.appVersion)")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if let repository = Bundle.main.releasesURL?.deletingLastPathComponent() {
+                        Link("GitHub", destination: repository)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onReceive(permissionTimer) { _ in
+            trusted = AccessibilityPermission.isTrusted
+            launchAtLogin = LaunchAtLogin.isEnabled
+        }
+    }
+}
+
+private struct HistorySettings: View {
+    @ObservedObject var environment: AppEnvironment
+    @State private var confirmClear = false
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(String(localized: "Keep history for"), selection: preferenceBinding(environment, \.retentionDays)) {
+                    ForEach(ClipPreferences.retentionChoices, id: \.self) { days in
+                        Text(Self.title(forDays: days)).tag(days)
+                    }
+                }
+                Picker(String(localized: "Maximum items"), selection: preferenceBinding(environment, \.maxItems)) {
+                    ForEach(ClipPreferences.maxItemChoices, id: \.self) { count in
+                        Text(count.formatted()).tag(count)
+                    }
+                }
+                Text("Pinned items are not counted.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Button(String(localized: "Clear History…")) { confirmClear = true }
+            }
+        }
+        .formStyle(.grouped)
+        .alert(String(localized: "Clear all unpinned items?"), isPresented: $confirmClear) {
+            Button(String(localized: "Clear"), role: .destructive) {
+                let store = environment.store
+                Task { try? await store.clearUnpinned() }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text("This cannot be undone.")
+        }
+    }
+
+    static func title(forDays days: Int) -> String {
+        switch days {
+        case 1: String(localized: "1 day")
+        case 365: String(localized: "1 year")
+        default: String(localized: "\(days) days")
+        }
+    }
+}
+
+private struct PrivacySettings: View {
+    @ObservedObject var environment: AppEnvironment
+
+    var body: some View {
+        Form {
+            Section {
+                ExcludedAppsView(environment: environment)
+            } header: {
+                Text("Ignored apps")
+            } footer: {
+                Text("Password managers that mark their copies as private are always ignored.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}

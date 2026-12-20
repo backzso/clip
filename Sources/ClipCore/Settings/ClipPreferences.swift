@@ -39,6 +39,15 @@ public struct ClipPreferences: Equatable, Sendable {
         "com.kaspersky.kpm",
     ]
 
+    /// The same preferences with copies from this app ignored. Adding an app twice keeps one entry.
+    public func excludingApp(_ bundleID: String) -> ClipPreferences {
+        var copy = self
+        if !copy.excludedBundleIDs.contains(bundleID) {
+            copy.excludedBundleIDs.append(bundleID)
+        }
+        return copy
+    }
+
     public static let retentionChoices = [1, 7, 30, 90, 365]
     public static let maxItemChoices = [500, 1_000, 5_000, 10_000]
 

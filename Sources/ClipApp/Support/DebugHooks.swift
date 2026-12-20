@@ -6,7 +6,7 @@ import OSLog
 /// Development-only remote control, so the panel can be checked without a person at the keyboard.
 /// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
 ///   show, hide, toggle, state, filter, reload, query:<text>, move:<delta>,
-///   ax-prompt, paste, paste-plain, copy, pin, delete,
+///   ax-prompt, paste, paste-plain, copy, pin, delete, settings, snapshot-settings:<path>,
 ///   snapshot:<absolute path of a PNG to write>
 /// Results are written to the unified log (subsystem dev.backz.clip, category debug).
 @MainActor
@@ -14,11 +14,14 @@ final class DebugHooks: NSObject {
     private let panel: PanelController
     private let model: HistoryViewModel
     private let perform: (PanelCommand) -> Void
+    private let settings: SettingsWindowController
     private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
 
-    init(panel: PanelController, model: HistoryViewModel, perform: @escaping (PanelCommand) -> Void) {
+    init(panel: PanelController, model: HistoryViewModel, settings: SettingsWindowController,
+         perform: @escaping (PanelCommand) -> Void) {
         self.panel = panel
         self.model = model
+        self.settings = settings
         self.perform = perform
         super.init()
         DistributedNotificationCenter.default().addObserver(
@@ -42,9 +45,12 @@ final class DebugHooks: NSObject {
         case "copy": perform(.copyOnly)
         case "pin": perform(.togglePin)
         case "delete": perform(.delete)
+        case "settings": settings.show()
         default:
             if command.hasPrefix("snapshot:") {
-                snapshot(to: String(command.dropFirst("snapshot:".count)))
+                snapshot(panel.debugWindow, to: String(command.dropFirst("snapshot:".count)))
+            } else if command.hasPrefix("snapshot-settings:"), let window = settings.debugWindow {
+                snapshot(window, to: String(command.dropFirst("snapshot-settings:".count)))
             } else if command.hasPrefix("query:") {
                 model.query = String(command.dropFirst("query:".count))
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
@@ -65,8 +71,8 @@ final class DebugHooks: NSObject {
             """)
     }
 
-    private func snapshot(to path: String) {
-        guard let view = panel.debugWindow.contentView,
+    private func snapshot(_ window: NSWindow, to path: String) {
+        guard let view = window.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
         guard let png = rep.representation(using: .png, properties: [:]) else { return }

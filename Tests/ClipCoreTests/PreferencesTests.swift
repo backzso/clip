@@ -59,6 +59,12 @@ final class PreferencesTests: XCTestCase {
         XCTAssertNil(PreferencesStore(defaults: defaults).load().customHotKey)
     }
 
+    func testExcludingAnAppTwiceKeepsOneEntry() {
+        let preferences = ClipPreferences.standard.excludingApp("com.apple.TextEdit").excludingApp("com.apple.TextEdit")
+        XCTAssertEqual(preferences.excludedBundleIDs.filter { $0 == "com.apple.TextEdit" }.count, 1)
+        XCTAssertEqual(preferences.excludedBundleIDs.count, ClipPreferences.defaultExcludedBundleIDs.count + 1)
+    }
+
     func testDefaultComboIsCommandShift() {
         XCTAssertEqual(HotKeyCombo.defaultCombo(vKeyCode: 9), HotKeyCombo(keyCode: 9, modifiers: 768))
     }

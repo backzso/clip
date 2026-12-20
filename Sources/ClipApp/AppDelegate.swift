@@ -7,11 +7,13 @@ let log = Logger(subsystem: "dev.backz.clip", category: "app")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem?
     private var environment: AppEnvironment!
+    private var statusItem: StatusItemController!
     private var panel: PanelController!
     private var model: HistoryViewModel!
     private var coordinator: PasteCoordinator!
+    private var settings: SettingsWindowController!
+    private var onboarding: OnboardingWindowController!
     private let hotKey = GlobalHotKey()
     private var retentionTimer: Timer?
     #if DEBUG
@@ -20,7 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        setUpStatusItem()
 
         do {
             environment = try AppEnvironment(appName: Bundle.main.appName)
@@ -33,6 +34,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+
+        statusItem = StatusItemController(
+            onOpenHistory: { [weak self] in self?.panel.show() },
+            onOpenSettings: { [weak self] in self?.settings.show() },
+            onCheckForUpdates: { if let url = Bundle.main.releasesURL { NSWorkspace.shared.open(url) } }
+        )
+        statusItem.isVisible = environment.current.showMenuBarIcon
+        settings = SettingsWindowController(environment: environment)
+        onboarding = OnboardingWindowController(environment: environment)
 
         model = HistoryViewModel(store: environment.store)
         panel = PanelController(rootView: HistoryView(
@@ -49,9 +59,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onCommand = { [weak self] command in
             self?.handle(command) ?? false
         }
+
         environment.capture.onStored = { [weak self] in
             guard let self, self.panel.isVisible else { return }
             self.model.reload()
+        }
+        environment.onChange = { [weak self] old, new in
+            self?.preferencesChanged(from: old, to: new)
+        }
+        environment.setHotKeyPaused = { [weak self] paused in
+            guard let self else { return }
+            if paused {
+                self.hotKey.unregister()
+            } else {
+                self.registerHotKey()
+            }
         }
 
         environment.capture.start()
@@ -66,8 +88,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil, suspensionBehavior: .deliverImmediately
         )
         #if DEBUG
-        debugHooks = DebugHooks(panel: panel, model: model, perform: { [weak self] in _ = self?.handle($0) })
+        debugHooks = DebugHooks(panel: panel, model: model, settings: settings,
+                                perform: { [weak self] in _ = self?.handle($0) })
         #endif
+
+        onboarding.showIfNeeded()
+        if environment.hotKeyStatus == .taken {
+            warnAboutTakenShortcut()
+        }
+    }
+
+    /// Opening Clip again (Finder, Spotlight) shows Settings, so a hidden menu bar icon never locks the user out.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        settings.show()
+        return false
     }
 
     // MARK: Panel commands
@@ -91,7 +125,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showActions()
             return true
         case .openSettings:
-            return false
+            panel.hide()
+            settings.show()
+            return true
         default:
             return coordinator.handle(command)
         }
@@ -109,17 +145,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.popUpMenu(menu)
     }
 
+    // MARK: Preferences
+
+    private func preferencesChanged(from old: ClipPreferences, to new: ClipPreferences) {
+        if old.customHotKey != new.customHotKey {
+            registerHotKey()
+        }
+        if old.showMenuBarIcon != new.showMenuBarIcon {
+            statusItem.isVisible = new.showMenuBarIcon
+        }
+        if old.retentionDays != new.retentionDays || old.maxItems != new.maxItems {
+            applyRetention()
+        }
+    }
+
     // MARK: Hotkey
 
     private func registerHotKey() {
-        let combo = environment.current.customHotKey
-            ?? HotKeyCombo.defaultCombo(vKeyCode: UInt32(KeyCodeResolver.currentKeyCode(for: "v")))
+        let combo = environment.effectiveHotKey
         do {
             try hotKey.register(combo) { [weak self] in
                 MainActor.assumeIsolated { self?.panel.toggle() }
             }
+            environment.hotKeyStatus = .registered
+            statusItem.showShortcut(combo)
             log.info("Hotkey registered: key \(combo.keyCode, privacy: .public) modifiers \(combo.modifiers, privacy: .public)")
+        } catch GlobalHotKey.RegistrationError.alreadyTaken {
+            environment.hotKeyStatus = .taken
+            log.error("Hotkey is taken by another app")
         } catch {
+            environment.hotKeyStatus = .failed
             log.error("Hotkey registration failed: \(String(describing: error), privacy: .public)")
         }
     }
@@ -128,6 +183,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func inputSourceChanged() {
         guard environment.current.customHotKey == nil else { return }
         registerHotKey()
+    }
+
+    private func warnAboutTakenShortcut() {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "\(environment.hotKeyDisplay) is used by another app.")
+        alert.informativeText = String(localized: "Choose a different shortcut in Settings.")
+        alert.addButton(withTitle: String(localized: "Open Settings"))
+        alert.addButton(withTitle: String(localized: "OK"))
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn {
+            settings.show()
+        }
     }
 
     // MARK: Retention
@@ -142,16 +209,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 now: Date()
             )
         }
-    }
-
-    // MARK: Status item
-
-    private func setUpStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clip")
-        let menu = NSMenu()
-        menu.addItem(withTitle: String(localized: "Quit Clip"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        item.menu = menu
-        statusItem = item
     }
 }

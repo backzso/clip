@@ -1,27 +1,70 @@
 import AppKit
 import ClipCore
 
-/// The long-lived services the app is built from.
+/// The long-lived services the app is built from, and the current preferences.
 @MainActor
-final class AppEnvironment {
+final class AppEnvironment: ObservableObject {
+    enum HotKeyStatus: Equatable {
+        case registered
+        case taken
+        case failed
+    }
+
     let store: ClipStore
     let preferences: PreferencesStore
     private(set) var capture: CaptureService!
-    var current: ClipPreferences
+    @Published private(set) var current: ClipPreferences
+    @Published var hotKeyStatus: HotKeyStatus = .registered
+    /// Called after a change is saved, with the old and the new preferences.
+    var onChange: ((ClipPreferences, ClipPreferences) -> Void)?
+    /// Turns the global shortcut off while Settings records a new one, and back on.
+    var setHotKeyPaused: ((Bool) -> Void)?
 
-    init(appName: String) throws {
-        preferences = PreferencesStore(defaults: .standard)
+    init(store: ClipStore, preferences: PreferencesStore) {
+        self.store = store
+        self.preferences = preferences
         current = preferences.load()
-        store = try ClipStore(directory: ClipStore.defaultDirectory(appName: appName))
         capture = CaptureService(store: store, preferences: { [unowned self] in
             // The capture timer runs on the main run loop.
             MainActor.assumeIsolated { self.current }
         })
+    }
+
+    convenience init(appName: String) throws {
+        self.init(store: try ClipStore(directory: ClipStore.defaultDirectory(appName: appName)),
+                  preferences: PreferencesStore(defaults: .standard))
+    }
+
+    /// Saves new preferences and tells the app what changed. Identical preferences do nothing.
+    func apply(_ new: ClipPreferences) {
+        guard new != current else { return }
+        let old = current
+        current = new
+        preferences.save(new)
+        onChange?(old, new)
+    }
+
+    /// The shortcut in use: the custom one, or Shift-Command and the layout's "V" key.
+    var effectiveHotKey: HotKeyCombo {
+        current.customHotKey ?? HotKeyCombo.defaultCombo(vKeyCode: UInt32(KeyCodeResolver.currentKeyCode(for: "v")))
+    }
+
+    var hotKeyDisplay: String {
+        let combo = effectiveHotKey
+        return combo.displayString(keyName: KeyCodeResolver.keyName(for: CGKeyCode(combo.keyCode)))
     }
 }
 
 extension Bundle {
     var appName: String {
         object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Clip"
+    }
+
+    var appVersion: String {
+        object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    }
+
+    var releasesURL: URL? {
+        (object(forInfoDictionaryKey: "ClipReleasesURL") as? String).flatMap(URL.init(string:))
     }
 }
