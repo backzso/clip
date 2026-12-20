@@ -1,0 +1,65 @@
+import AppKit
+
+/// Connects the pasteboard monitor to the store: copies are classified and stored one at a time, in order.
+/// Use it from the main thread; only the background consumer reads `onStored`, and it does so on the main actor.
+public final class CaptureService: @unchecked Sendable {
+    /// Called on the main thread after each stored copy.
+    public var onStored: (() -> Void)?
+
+    private var monitor: PasteboardMonitor!
+    private let continuation: AsyncStream<CapturedSnapshot>.Continuation
+    private var consumer: Task<Void, Never>?
+
+    public init(
+        store: ClipStore,
+        preferences: @escaping () -> ClipPreferences,
+        pasteboard: PasteboardSource = NSPasteboard.general,
+        frontmostApp: @escaping () -> ClipSource = CaptureService.frontmostApplication,
+        nameForBundleID: @escaping (String) -> String? = CaptureService.applicationName(forBundleID:),
+        interval: TimeInterval = ClipLimits.pollInterval
+    ) {
+        let (stream, continuation) = AsyncStream.makeStream(of: CapturedSnapshot.self)
+        self.continuation = continuation
+        monitor = PasteboardMonitor(
+            pasteboard: pasteboard,
+            interval: interval,
+            filter: { CaptureFilter(excludedBundleIDs: Set(preferences().excludedBundleIDs)) },
+            frontmostApp: frontmostApp,
+            nameForBundleID: nameForBundleID,
+            onCapture: { continuation.yield($0) }
+        )
+        consumer = Task.detached(priority: .utility) { [weak self] in
+            for await captured in stream {
+                guard let clip = Classifier.classify(captured.snapshot) else { continue }
+                do {
+                    try await store.record(clip, source: captured.source, at: captured.date)
+                } catch {
+                    continue
+                }
+                await MainActor.run { self?.onStored?() }
+            }
+        }
+    }
+
+    deinit {
+        continuation.finish()
+        consumer?.cancel()
+    }
+
+    public func start() { monitor.start() }
+
+    public func stop() { monitor.stop() }
+
+    /// Call right after writing to the pasteboard (pasting from the history), so that write is not stored again.
+    public func ignoreCurrentChange() { monitor.ignoreCurrentChange() }
+
+    public static func frontmostApplication() -> ClipSource {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return .unknown }
+        return ClipSource(bundleIdentifier: app.bundleIdentifier, name: app.localizedName)
+    }
+
+    public static func applicationName(forBundleID bundleID: String) -> String? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
+}
