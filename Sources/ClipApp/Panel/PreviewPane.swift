@@ -4,16 +4,24 @@ import SwiftUI
 
 struct PreviewPane: View {
     let detail: ClipDetail?
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 0) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let detail {
-                Divider()
+                ThemeDivider()
                 InfoRows(detail: detail)
             }
         }
+        .background(alignment: .topLeading) {
+            if theme.decorations.contains(.rain) {
+                Image(nsImage: RainImage.image)
+                    .allowsHitTesting(false)
+            }
+        }
+        .clipped()
     }
 
     @ViewBuilder
@@ -23,7 +31,8 @@ struct PreviewPane: View {
             case .text, .link:
                 ScrollView {
                     Text(textWithRemainder(detail))
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(theme.fonts.preview.font())
+                        .foregroundStyle(theme.previewText.color)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .padding(16)
@@ -77,6 +86,7 @@ private struct ImagePreview: View {
 
 private struct FileList: View {
     let urls: [URL]
+    @Environment(\.theme) private var theme
 
     var body: some View {
         ScrollView {
@@ -88,11 +98,12 @@ private struct FileList: View {
                             .frame(width: 32, height: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(url.lastPathComponent)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(theme.fonts.ui.font(size: 13, weight: .medium))
+                                .foregroundStyle(theme.text.color)
                                 .lineLimit(1)
                             Text(url.deletingLastPathComponent().path)
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
+                                .font(theme.fonts.ui.font(size: 11))
+                                .foregroundStyle(theme.secondary.color)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -107,6 +118,7 @@ private struct FileList: View {
 
 private struct InfoRows: View {
     let detail: ClipDetail
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let item = detail.summary
@@ -147,12 +159,13 @@ private struct InfoRows: View {
     private func row<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
         HStack {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.secondary.color)
             Spacer(minLength: 12)
             value()
+                .foregroundStyle(theme.text.color)
                 .lineLimit(1)
         }
-        .font(.system(size: 12))
+        .font(theme.fonts.ui.font(size: 12))
         .frame(height: 24)
     }
 

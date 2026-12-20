@@ -3,6 +3,7 @@ import SwiftUI
 
 struct KindFilterMenu: View {
     @Binding var selection: ClipKind?
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Menu {
@@ -17,9 +18,11 @@ struct KindFilterMenu: View {
             .pickerStyle(.inline)
         } label: {
             Text(selection?.filterTitle ?? String(localized: "All Types"))
-                .font(.system(size: 12))
+                .font(theme.fonts.ui.font(size: 12))
+                .foregroundStyle(theme.text.color)
         }
         .menuStyle(.borderlessButton)
+        .tint(theme.text.color)
         .fixedSize()
     }
 }

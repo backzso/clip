@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings = SettingsWindowController(environment: environment)
         onboarding = OnboardingWindowController(environment: environment)
 
+        FontRegistry.registerFonts(in: Bundle.main.resourceURL?.appendingPathComponent("Fonts"))
         model = HistoryViewModel(store: environment.store)
         appearance = PanelAppearance(preferences: environment.current)
         panel = PanelController(rootView: ThemedPanelRoot(appearance: appearance, content: HistoryView(

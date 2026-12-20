@@ -6,26 +6,28 @@ struct ItemRow: View {
     let isSelected: Bool
     var isHovered = false
     var onTogglePin: () -> Void = {}
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 10) {
             icon
                 .frame(width: 22, height: 22)
-            Text(item.displayTitle)
-                .font(.system(size: 13))
+            ThemedTitle(text: item.displayTitle,
+                        font: theme.fonts.ui.font(weight: isSelected ? theme.selectedTitleWeight : nil),
+                        color: (isSelected ? theme.selectedText : theme.text).color,
+                        effect: isSelected ? theme.titleEffect : .none)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
             if isHovered || item.isPinned {
-                PinButton(isPinned: item.isPinned, action: onTogglePin)
+                PinButton(isPinned: item.isPinned, color: theme.secondary.color, action: onTogglePin)
             }
         }
         .padding(.horizontal, 8)
         .frame(height: 34)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? Color.primary.opacity(0.1) : Color.clear)
-        )
+        .background {
+            if isSelected { SelectionBackground(style: theme.selection) }
+        }
         .contentShape(Rectangle())
     }
 
@@ -38,9 +40,7 @@ struct ItemRow: View {
                 .frame(width: 22, height: 22)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
         } else {
-            Image(systemName: item.kind.symbolName)
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
+            KindIcon(kind: item.kind, set: theme.icons, color: (isSelected ? theme.selectedIcon : theme.icon).color)
         }
     }
 }
@@ -48,6 +48,7 @@ struct ItemRow: View {
 /// Pins or unpins the row without selecting it. Shown on the row under the pointer and on pinned rows.
 private struct PinButton: View {
     let isPinned: Bool
+    let color: Color
     let action: () -> Void
 
     var body: some View {
@@ -55,7 +56,7 @@ private struct PinButton: View {
         Button(action: action) {
             Image(systemName: isPinned ? "pin.fill" : "pin")
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(color)
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
         }

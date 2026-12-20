@@ -15,14 +15,14 @@ struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             searchBar
-            Divider()
+            ThemeDivider()
             HStack(spacing: 0) {
                 HistoryList(model: model, onActivate: onActivate, onAction: onAction)
                     .frame(width: 312)
-                Divider()
+                ThemeDivider(vertical: true)
                 PreviewPane(detail: model.detail)
             }
-            Divider()
+            ThemeDivider()
             FooterBar(
                 targetAppName: model.targetAppName,
                 canPaste: model.selectedItem != nil,
@@ -30,10 +30,11 @@ struct HistoryView: View {
                 onShowActions: onShowActions
             )
         }
+        .overlay(ThemeOverlay(decorations: theme.decorations, tick: theme.secondaryAccent.color).equatable())
         .overlay(
             PanelOutline(shape: theme.shape)
-                .stroke(theme.outline.color, lineWidth: 1)
-                .padding(0.5)
+                .stroke(theme.outline.color, lineWidth: theme.outlineWidth)
+                .padding(theme.outlineWidth / 2)
         )
         .onAppear { searchFocused = true }
         .onChange(of: model.focusRequest) { searchFocused = true }
@@ -41,12 +42,14 @@ struct HistoryView: View {
 
     private var searchBar: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-            TextField(String(localized: "Type to filter…"), text: $model.query)
+            SearchLeadView(lead: theme.searchLead, color: theme.searchIcon.color, font: theme.fonts.search.font())
+            TextField(text: $model.query,
+                      prompt: Text(String(localized: "Type to filter…")).foregroundStyle(theme.placeholder.color)) {
+                EmptyView()
+            }
                 .textFieldStyle(.plain)
-                .font(.system(size: 17))
+                .font(theme.fonts.search.font())
+                .foregroundStyle(theme.text.color)
                 .focused($searchFocused)
             KindFilterMenu(selection: $model.kindFilter)
         }
@@ -59,6 +62,7 @@ private struct HistoryList: View {
     @ObservedObject var model: HistoryViewModel
     var onActivate: (ClipSummary) -> Void
     var onAction: (ClipAction, ClipSummary) -> Void
+    @Environment(\.theme) private var theme
     @State private var lastClick: (id: ClipID, time: TimeInterval)?
 
     var body: some View {
@@ -70,9 +74,9 @@ private struct HistoryList: View {
                     ForEach(rows) { row in
                         switch row {
                         case .header(let section):
-                            Text(section.title)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.secondary)
+                            Text(theme.sectionPrefix + section.title)
+                                .font(theme.fonts.heading.font())
+                                .foregroundStyle(theme.section.color)
                                 .padding(.horizontal, 8)
                                 .padding(.top, 10)
                                 .padding(.bottom, 2)
@@ -106,8 +110,8 @@ private struct HistoryList: View {
                     Text(model.isHistoryEmpty
                          ? String(localized: "Copy something and it shows up here.")
                          : String(localized: "No matches"))
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .font(theme.fonts.ui.font())
+                        .foregroundStyle(theme.secondary.color)
                         .multilineTextAlignment(.center)
                         .padding(24)
                 }
@@ -147,5 +151,17 @@ enum HistoryRow: Identifiable {
         case .header(let section): .header(section)
         case .item(let item): .item(item.id)
         }
+    }
+}
+
+/// A one-point line in the theme's divider color.
+struct ThemeDivider: View {
+    var vertical = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Rectangle()
+            .fill(theme.divider.color)
+            .frame(width: vertical ? 1 : nil, height: vertical ? nil : 1)
     }
 }

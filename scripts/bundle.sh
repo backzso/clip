@@ -14,4 +14,6 @@ assemble_app() {
         -e "s|@RELEASES_URL@|$RELEASES_URL|g" \
         Config/Info.plist.in > "$app/Contents/Info.plist"
     cp -R Resources/*.lproj "$app/Contents/Resources/"
+    # The Ubuntu fonts of the Aubergine theme, when scripts/fetch-fonts.sh has downloaded them.
+    if [ -d Resources/Fonts ]; then cp -R Resources/Fonts "$app/Contents/Resources/"; fi
 }

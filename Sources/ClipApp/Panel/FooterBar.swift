@@ -6,6 +6,7 @@ struct FooterBar: View {
     let canPaste: Bool
     var onPaste: () -> Void
     var onShowActions: () -> Void
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 12) {
@@ -13,8 +14,8 @@ struct FooterBar: View {
                 .resizable()
                 .frame(width: 16, height: 16)
             Text("Clip")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(theme.fonts.ui.font(size: 12, weight: .medium))
+                .foregroundStyle(theme.secondary.color)
             Spacer()
             Button(action: onPaste) {
                 HStack(spacing: 6) {
@@ -24,7 +25,7 @@ struct FooterBar: View {
             }
             .buttonStyle(.plain)
             .disabled(!canPaste)
-            Divider()
+            ThemeDivider(vertical: true)
                 .frame(height: 16)
             Button(action: onShowActions) {
                 HStack(spacing: 6) {
@@ -36,7 +37,8 @@ struct FooterBar: View {
             .buttonStyle(.plain)
             .disabled(!canPaste)
         }
-        .font(.system(size: 12))
+        .font(theme.fonts.ui.font(size: 12))
+        .foregroundStyle(theme.text.color)
         .padding(.horizontal, 14)
         .frame(height: 40)
     }
@@ -51,18 +53,23 @@ struct FooterBar: View {
 
 struct KeyCap: View {
     let symbol: String
+    @Environment(\.theme) private var theme
 
     init(_ symbol: String) {
         self.symbol = symbol
     }
 
     var body: some View {
+        let style = theme.keycap
         Text(symbol)
             .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(style.text.color)
             .frame(minWidth: 18, minHeight: 18)
-            .background(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color.primary.opacity(0.08))
-            )
+            .background(PanelOutline(shape: style.shape).fill(style.fill.color))
+            .overlay {
+                if let border = style.border {
+                    PanelOutline(shape: style.shape).stroke(border.color, lineWidth: 1).padding(0.5)
+                }
+            }
     }
 }

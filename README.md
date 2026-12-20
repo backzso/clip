@@ -77,6 +77,8 @@ open build/Clip.app
 
 The app is signed ad hoc unless you set `CLIP_SIGN_IDENTITY` (see `scripts/build-app.sh`). `scripts/release.sh` builds the universal, notarized DMG.
 
+The Aubergine theme uses the Ubuntu fonts when they are bundled. `scripts/fetch-fonts.sh` downloads them into `Resources/Fonts`, and the build scripts include that folder. The fonts are under the Ubuntu Font Licence 1.0, which comes with them as `UFL.txt`. Without them the theme uses the system fonts.
+
 ## License
 
 Clip is free software under the GNU General Public License version 3. See [LICENSE](LICENSE).
