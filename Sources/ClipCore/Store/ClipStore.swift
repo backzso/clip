@@ -111,6 +111,37 @@ public actor ClipStore {
                    [.double(date.timeIntervalSince1970), .int(id.rawValue)])
     }
 
+    /// Pinned entries stay at the top in the order they were pinned and are never removed automatically.
+    public func setPinned(_ id: ClipID, _ pinned: Bool, at date: Date) throws {
+        try db.run("UPDATE items SET pinned_at = ? WHERE id = ?",
+                   [pinned ? .double(date.timeIntervalSince1970) : .null, .int(id.rawValue)])
+    }
+
+    public func delete(_ id: ClipID) throws {
+        try deleteItems(where: "id = ?", [.int(id.rawValue)])
+    }
+
+    /// "Clear History": removes every entry that is not pinned.
+    public func clearUnpinned() throws {
+        try deleteItems(where: "pinned_at IS NULL", [])
+    }
+
+    /// Removes unpinned entries older than `maxAge`, then the oldest unpinned entries beyond `maxItems`.
+    /// Returns how many entries were removed.
+    @discardableResult
+    public func applyRetention(maxAge: TimeInterval, maxItems: Int, now: Date) throws -> Int {
+        let byAge = try deleteItems(where: "pinned_at IS NULL AND last_copied_at < ?",
+                                    [.double(now.timeIntervalSince1970 - maxAge)])
+        let byCount = try deleteItems(
+            where: """
+                pinned_at IS NULL AND id NOT IN (
+                  SELECT id FROM items WHERE pinned_at IS NULL ORDER BY last_copied_at DESC LIMIT ?)
+                """,
+            [.int(Int64(max(0, maxItems)))]
+        )
+        return byAge + byCount
+    }
+
     // MARK: Reading
 
     /// Pinned entries first (in pin order), then the rest from newest to oldest.
@@ -284,6 +315,37 @@ public actor ClipStore {
             if let name = statement.string(0) { names.append(name) }
         }
         return names
+    }
+
+    /// Deletes the matching entries with their representations, then their files.
+    @discardableResult
+    private func deleteItems(where condition: String, _ values: [SQLiteValue]) throws -> Int {
+        var blobNames: [String] = []
+        var imageHashes: [String] = []
+        let deleted = try db.transaction { () -> Int in
+            let blobs = try db.prepare("""
+                SELECT blob_name FROM representations
+                WHERE blob_name IS NOT NULL AND item_id IN (SELECT id FROM items WHERE \(condition))
+                """)
+            try blobs.bind(values)
+            while try blobs.step() {
+                if let name = blobs.string(0) { blobNames.append(name) }
+            }
+            let images = try db.prepare(
+                "SELECT content_hash FROM items WHERE kind = \(ClipKind.image.rawValue) AND (\(condition))"
+            )
+            try images.bind(values)
+            while try images.step() {
+                if let hash = images.string(0) { imageHashes.append(hash) }
+            }
+            try db.run("DELETE FROM items WHERE \(condition)", values)
+            return db.changes
+        }
+        removeUnreferencedBlobs(blobNames)
+        for hash in imageHashes {
+            try? FileManager.default.removeItem(at: thumbnailURL(forHash: hash))
+        }
+        return deleted
     }
 
     /// Deletes blob files that no representation points to anymore.
