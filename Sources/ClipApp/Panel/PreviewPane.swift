@@ -136,6 +136,9 @@ private struct InfoRows: View {
             case .text, .link:
                 row(String(localized: "Characters")) { Text((item.metadata.characterCount ?? 0).formatted()) }
                 row(String(localized: "Words")) { Text((item.metadata.wordCount ?? 0).formatted()) }
+                if let text = detail.text, let date = TextTransform.unixTimeToDate.apply(to: text) {
+                    row(String(localized: "Date")) { Text(date) }
+                }
             case .image:
                 row(String(localized: "Dimensions")) {
                     Text("\(item.metadata.imageWidth ?? 0)×\(item.metadata.imageHeight ?? 0)")

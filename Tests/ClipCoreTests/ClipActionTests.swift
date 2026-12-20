@@ -18,4 +18,14 @@ final class ClipActionTests: XCTestCase {
         XCTAssertEqual(ClipAction.actions(for: entry(.image)),
                        [[.paste, .copy], [.togglePin], [.delete]])
     }
+
+    func testTransformsComeAfterTheUseActionsForTextAndLinks() {
+        XCTAssertEqual(ClipAction.actions(for: entry(.text), transforms: [.formatJSON, .encodeBase64]),
+                       [[.paste, .pastePlainText, .copy], [.transform(.formatJSON), .transform(.encodeBase64)],
+                        [.togglePin], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.link), transforms: [.decodeURL]),
+                       [[.paste, .pastePlainText, .copy], [.transform(.decodeURL)], [.togglePin, .openLink], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.image), transforms: [.encodeBase64]),
+                       [[.paste, .copy], [.togglePin], [.delete]])
+    }
 }

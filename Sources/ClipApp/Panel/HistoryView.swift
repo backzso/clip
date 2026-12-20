@@ -87,7 +87,8 @@ private struct HistoryList: View {
                                 .onHover { model.setHovered(item.id, $0) }
                                 .onTapGesture { click(item) }
                                 .contextMenu {
-                                    RowActionsMenu(item: item, actions: ClipAction.actions(for: item),
+                                    RowActionsMenu(item: item,
+                                                   actions: ClipAction.actions(for: item, transforms: model.transforms(for: item.id)),
                                                    targetAppName: model.targetAppName) { onAction($0, item) }
                                 }
                         }

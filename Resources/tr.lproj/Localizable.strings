@@ -100,3 +100,14 @@
 "Cyberpunk" = "Cyberpunk";
 "Green Rain" = "Yeşil Yağmur";
 "Aubergine" = "Aubergine";
+
+/* Transforms */
+"Transform" = "Dönüştür";
+"Format JSON" = "JSON'u Düzenle";
+"Minify JSON" = "JSON'u Sıkıştır";
+"Decode Base64" = "Base64 Çöz";
+"Encode Base64" = "Base64 Kodla";
+"Decode URL" = "URL Çöz";
+"Encode URL" = "URL Kodla";
+"Unix Time to Date" = "Unix Zamanını Tarihe Çevir";
+"Date" = "Tarih";

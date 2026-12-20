@@ -100,3 +100,14 @@
 "Cyberpunk" = "Cyberpunk";
 "Green Rain" = "Green Rain";
 "Aubergine" = "Aubergine";
+
+/* Transforms */
+"Transform" = "Transform";
+"Format JSON" = "Format JSON";
+"Minify JSON" = "Minify JSON";
+"Decode Base64" = "Decode Base64";
+"Encode Base64" = "Encode Base64";
+"Decode URL" = "Decode URL";
+"Encode URL" = "Encode URL";
+"Unix Time to Date" = "Unix Time to Date";
+"Date" = "Date";

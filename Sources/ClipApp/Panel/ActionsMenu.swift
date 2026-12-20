@@ -13,6 +13,7 @@ extension ClipAction {
         case .openLink: String(localized: "Open Link")
         case .revealInFinder: String(localized: "Show in Finder")
         case .delete: String(localized: "Delete")
+        case .transform(let transform): transform.title
         }
     }
 
@@ -24,7 +25,21 @@ extension ClipAction {
         case .copy: ("\r", .command)
         case .togglePin: ("p", .command)
         case .delete: ("\u{8}", .command)
-        case .openLink, .revealInFinder: nil
+        case .openLink, .revealInFinder, .transform: nil
+        }
+    }
+}
+
+extension TextTransform {
+    var title: String {
+        switch self {
+        case .formatJSON: String(localized: "Format JSON")
+        case .minifyJSON: String(localized: "Minify JSON")
+        case .decodeBase64: String(localized: "Decode Base64")
+        case .encodeBase64: String(localized: "Encode Base64")
+        case .decodeURL: String(localized: "Decode URL")
+        case .encodeURL: String(localized: "Encode URL")
+        case .unixTimeToDate: String(localized: "Unix Time to Date")
         }
     }
 }
@@ -41,6 +56,17 @@ enum ActionsMenu {
         let menu = NSMenu()
         for (index, section) in actions.enumerated() {
             if index > 0 { menu.addItem(.separator()) }
+            if section.allSatisfy(\.isTransform) {
+                let submenu = NSMenu()
+                for action in section {
+                    submenu.addItem(ClosureMenuItem(action.title(for: item, targetAppName: targetAppName),
+                                                    key: "", modifiers: []) { perform(action) })
+                }
+                let holder = NSMenuItem(title: String(localized: "Transform"), action: nil, keyEquivalent: "")
+                holder.submenu = submenu
+                menu.addItem(holder)
+                continue
+            }
             for action in section {
                 let shortcut = action.shortcut
                 menu.addItem(ClosureMenuItem(
@@ -64,8 +90,16 @@ struct RowActionsMenu: View {
     var body: some View {
         ForEach(Array(actions.enumerated()), id: \.offset) { index, section in
             if index > 0 { Divider() }
-            ForEach(section, id: \.self) { action in
-                Button(action.title(for: item, targetAppName: targetAppName)) { perform(action) }
+            if section.allSatisfy(\.isTransform) {
+                Menu(String(localized: "Transform")) {
+                    ForEach(section, id: \.self) { action in
+                        Button(action.title(for: item, targetAppName: targetAppName)) { perform(action) }
+                    }
+                }
+            } else {
+                ForEach(section, id: \.self) { action in
+                    Button(action.title(for: item, targetAppName: targetAppName)) { perform(action) }
+                }
             }
         }
     }

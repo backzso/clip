@@ -94,17 +94,43 @@ final class PasteCoordinator {
     func paste(_ item: ClipSummary, mode: PasteMode) {
         pending = Task {
             guard await self.writeToPasteboard(item, mode: mode) else { return }
-            self.hidePanel()
-            if self.preferences().autoPaste && self.isTrusted() {
-                try? await Task.sleep(for: .seconds(ClipLimits.pasteDelay))
-                self.postPaste()
-            } else {
-                self.toast(String(localized: "Copied. Press ⌘V to paste."))
-            }
-            try? await self.store.markUsed(item.id, at: Date())
-            // The panel is closed; its next opening shows this entry first.
-            self.model.reload(selectFirst: true)
+            await self.deliver(item)
         }
+    }
+
+    /// Pastes the entry's text converted, as plain text. The result is not stored as a new entry.
+    func pasteTransformed(_ item: ClipSummary, _ transform: TextTransform) {
+        pending = Task {
+            guard let text = await self.plainText(of: item), let result = transform.apply(to: text) else { return }
+            self.pasteboard.clearContents()
+            self.pasteboard.setString(result, forType: .string)
+            self.ignoreCurrentChange()
+            await self.deliver(item)
+        }
+    }
+
+    /// After the pasteboard holds what is pasted: closes the panel, sends Command-V (or shows how to paste)
+    /// and moves the entry to the top for the next opening.
+    private func deliver(_ item: ClipSummary) async {
+        hidePanel()
+        if preferences().autoPaste && isTrusted() {
+            try? await Task.sleep(for: .seconds(ClipLimits.pasteDelay))
+            postPaste()
+        } else {
+            toast(String(localized: "Copied. Press ⌘V to paste."))
+        }
+        try? await store.markUsed(item.id, at: Date())
+        model.reload(selectFirst: true)
+    }
+
+    /// The entry's whole plain text, from its stored formats.
+    private func plainText(of item: ClipSummary) async -> String? {
+        guard let items = try? await store.representations(item.id) else { return nil }
+        for representation in items.flatMap(\.representations)
+        where representation.type == "public.utf8-plain-text" {
+            return String(data: representation.data, encoding: .utf8)
+        }
+        return nil
     }
 
     func copy(_ item: ClipSummary) {
@@ -127,6 +153,7 @@ final class PasteCoordinator {
         case .openLink: openLink(item)
         case .revealInFinder: revealFiles(item)
         case .delete: delete(item)
+        case .transform(let transform): pasteTransformed(item, transform)
         }
     }
 

@@ -30,6 +30,11 @@ final class HistoryViewModel: ObservableObject {
     @Published var targetAppName: String?
     /// The row under the pointer, if any.
     @Published private(set) var hoveredID: ClipID?
+    /// Details of the row under the pointer, for its right-click menu.
+    @Published private(set) var hoverDetail: ClipDetail?
+    private var detailTransforms: [TextTransform] = []
+    private var hoverTransforms: [TextTransform] = []
+    var hoverTask: Task<Void, Never>?
 
     private(set) var flatItems: [ClipSummary] = []
     let store: ClipStore
@@ -110,6 +115,33 @@ final class HistoryViewModel: ObservableObject {
         } else if hoveredID == id {
             hoveredID = nil
         }
+        loadHoverDetail()
+    }
+
+    /// The transforms that apply to an entry whose details are loaded (the selected one or the one under
+    /// the pointer); none for other entries.
+    func transforms(for id: ClipID) -> [TextTransform] {
+        if detail?.summary.id == id { return detailTransforms }
+        if hoverDetail?.summary.id == id { return hoverTransforms }
+        return []
+    }
+
+    private func loadHoverDetail() {
+        guard let id = hoveredID, id != selectedID, hoverDetail?.summary.id != id else { return }
+        hoverTask?.cancel()
+        hoverTask = Task { [weak self, store] in
+            let detail = try? await store.detail(id)
+            guard let self, !Task.isCancelled, self.hoveredID == id else { return }
+            self.hoverTransforms = Self.transforms(in: detail)
+            self.hoverDetail = detail
+        }
+    }
+
+    /// Transforms are offered for text and link entries whose details hold the whole text.
+    private static func transforms(in detail: ClipDetail?) -> [TextTransform] {
+        guard let detail, detail.summary.kind == .text || detail.summary.kind == .link,
+              detail.remainingCharacters == 0, let text = detail.text else { return [] }
+        return TextTransform.available(for: text)
     }
 
     func moveSelection(by delta: Int) {
@@ -147,6 +179,7 @@ final class HistoryViewModel: ObservableObject {
         detailTask = Task { [weak self, store] in
             let detail = try? await store.detail(id)
             guard let self, !Task.isCancelled, self.selectedID == id else { return }
+            self.detailTransforms = Self.transforms(in: detail)
             self.detail = detail
         }
     }

@@ -203,4 +203,18 @@ final class HistoryViewModelTests: XCTestCase {
         model.setHovered(second, false)
         XCTAssertNil(model.hoveredID)
     }
+
+    func testHoverLoadsTheDetailsAndTransformsOfTheRowUnderThePointer() async throws {
+        let json = try await record(#"{"a":1}"#, 0)
+        let plain = try await record("düz metin", 1)
+        let model = HistoryViewModel(store: store)
+        model.reload()
+        await model.settle()
+        XCTAssertEqual(model.selectedID, plain)
+        XCTAssertEqual(model.transforms(for: plain), [.encodeBase64, .encodeURL])
+        XCTAssertEqual(model.transforms(for: json), [])
+        model.setHovered(json, true)
+        await model.hoverTask?.value
+        XCTAssertEqual(model.transforms(for: json), [.formatJSON, .encodeBase64, .encodeURL])
+    }
 }

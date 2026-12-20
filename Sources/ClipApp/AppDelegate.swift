@@ -151,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let item = model.selectedItem else { return }
         let menu = ActionsMenu.make(
             for: item,
-            actions: ClipAction.actions(for: item),
+            actions: ClipAction.actions(for: item, transforms: model.transforms(for: item.id)),
             targetAppName: model.targetAppName,
             perform: { [weak self] action in self?.coordinator.perform(action, on: item) }
         )
