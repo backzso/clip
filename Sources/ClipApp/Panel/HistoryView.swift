@@ -10,6 +10,7 @@ struct HistoryView: View {
     /// A menu action picked for a row with a right click.
     var onAction: (ClipAction, ClipSummary) -> Void = { _, _ in }
     @FocusState private var searchFocused: Bool
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,8 +31,9 @@ struct HistoryView: View {
             )
         }
         .overlay(
-            RoundedRectangle(cornerRadius: PanelController.cornerRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+            PanelOutline(shape: theme.shape)
+                .stroke(theme.outline.color, lineWidth: 1)
+                .padding(0.5)
         )
         .onAppear { searchFocused = true }
         .onChange(of: model.focusRequest) { searchFocused = true }

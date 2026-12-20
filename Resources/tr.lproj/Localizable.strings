@@ -90,3 +90,13 @@
 "Open Settings" = "Ayarları Aç";
 "OK" = "Tamam";
 "Clip can't see what you copy: macOS is set to deny it access to the clipboard." = "Clip kopyaladıklarını göremiyor: macOS, panoya erişimini engelliyor.";
+
+/* Themes */
+"Appearance" = "Görünüm";
+"Theme" = "Tema";
+"Background opacity" = "Arka plan opaklığı";
+"System" = "Sistem";
+"Full Dark" = "Full Dark";
+"Cyberpunk" = "Cyberpunk";
+"Green Rain" = "Yeşil Yağmur";
+"Aubergine" = "Aubergine";

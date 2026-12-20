@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController!
     private var panel: PanelController!
     private var model: HistoryViewModel!
+    private var appearance: PanelAppearance!
     private var coordinator: PasteCoordinator!
     private var settings: SettingsWindowController!
     private var onboarding: OnboardingWindowController!
@@ -45,12 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboarding = OnboardingWindowController(environment: environment)
 
         model = HistoryViewModel(store: environment.store)
-        panel = PanelController(rootView: HistoryView(
+        appearance = PanelAppearance(preferences: environment.current)
+        panel = PanelController(rootView: ThemedPanelRoot(appearance: appearance, content: HistoryView(
             model: model,
             onActivate: { [weak self] item in self?.coordinator.paste(item, mode: .original) },
             onShowActions: { [weak self] in self?.showActions() },
             onAction: { [weak self] action, item in self?.coordinator.perform(action, on: item) }
-        ))
+        )))
+        panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
         coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)
         panel.onWillShow = { [weak self] in
             guard let self else { return }
@@ -162,6 +165,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if old.showMenuBarIcon != new.showMenuBarIcon {
             statusItem.isVisible = new.showMenuBarIcon
+        }
+        if old.theme != new.theme || old.backgroundOpacity != new.backgroundOpacity {
+            appearance.update(from: new)
+            panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
         }
         if old.retentionDays != new.retentionDays || old.maxItems != new.maxItems {
             applyRetention()

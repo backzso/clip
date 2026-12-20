@@ -31,6 +31,18 @@ extension ClipKind {
     }
 }
 
+extension ThemeID {
+    var title: String {
+        switch self {
+        case .system: String(localized: "System")
+        case .fullDark: String(localized: "Full Dark")
+        case .cyberpunk: String(localized: "Cyberpunk")
+        case .greenRain: String(localized: "Green Rain")
+        case .aubergine: String(localized: "Aubergine")
+        }
+    }
+}
+
 extension ClipSection {
     var title: String {
         switch self {

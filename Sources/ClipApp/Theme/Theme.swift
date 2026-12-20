@@ -13,6 +13,8 @@ struct Theme {
     let section: ThemeColor
     let placeholder: ThemeColor
     let divider: ThemeColor
+    /// The line around the panel.
+    let outline: ThemeColor
     let accent: ThemeColor
     let secondaryAccent: ThemeColor
     let selection: SelectionStyle

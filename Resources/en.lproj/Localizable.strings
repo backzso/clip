@@ -90,3 +90,13 @@
 "Open Settings" = "Open Settings";
 "OK" = "OK";
 "Clip can't see what you copy: macOS is set to deny it access to the clipboard." = "Clip can't see what you copy: macOS is set to deny it access to the clipboard.";
+
+/* Themes */
+"Appearance" = "Appearance";
+"Theme" = "Theme";
+"Background opacity" = "Background opacity";
+"System" = "System";
+"Full Dark" = "Full Dark";
+"Cyberpunk" = "Cyberpunk";
+"Green Rain" = "Green Rain";
+"Aubergine" = "Aubergine";

@@ -40,6 +40,17 @@ private struct GeneralSettings: View {
     @State private var pasteboardDenied = PasteboardAccess.isDenied
     private let permissionTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+    private var opacity: Binding<Double> {
+        Binding(
+            get: { Double(environment.current.backgroundOpacity) },
+            set: { value in
+                var preferences = environment.current
+                preferences.backgroundOpacity = Int(value.rounded())
+                environment.apply(preferences)
+            }
+        )
+    }
+
     var body: some View {
         Form {
             if pasteboardDenied {
@@ -84,6 +95,21 @@ private struct GeneralSettings: View {
                     Text("When hidden, open Clip again to reach Settings.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                }
+            }
+            Section(String(localized: "Appearance")) {
+                Picker(String(localized: "Theme"), selection: preferenceBinding(environment, \.theme)) {
+                    ForEach(ThemeID.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                LabeledContent(String(localized: "Background opacity")) {
+                    HStack {
+                        Slider(value: opacity, in: 40...100, step: 5)
+                            .frame(width: 180)
+                        Text((Double(environment.current.backgroundOpacity) / 100)
+                            .formatted(.percent.precision(.fractionLength(0))))
+                            .monospacedDigit()
+                            .frame(width: 44, alignment: .trailing)
+                    }
                 }
             }
             #if !CLIP_APP_STORE

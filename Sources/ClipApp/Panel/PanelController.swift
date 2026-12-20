@@ -6,9 +6,10 @@ import SwiftUI
 @MainActor
 final class PanelController {
     static let size = NSSize(width: 780, height: 480)
-    static let cornerRadius: CGFloat = 14
+    nonisolated static let cornerRadius: CGFloat = 14
 
     private let panel: HistoryPanel
+    private let background: PanelBackgroundView
     /// The app that was frontmost when the panel opened; it receives the paste.
     private(set) var previousApp: NSRunningApplication?
     var onWillShow: (() -> Void)?
@@ -22,17 +23,20 @@ final class PanelController {
 
     init<Content: View>(rootView: Content) {
         panel = HistoryPanel(size: Self.size)
-        let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: Self.size))
-        background.material = .popover
-        background.blendingMode = .behindWindow
-        background.state = .active
-        background.maskImage = Self.roundedMask(radius: Self.cornerRadius)
+        background = PanelBackgroundView(frame: NSRect(origin: .zero, size: Self.size))
+        background.apply(.system, opacity: 100)
         let hosting = NSHostingView(rootView: rootView)
         hosting.frame = background.bounds
         hosting.autoresizingMask = [.width, .height]
         background.addSubview(hosting)
         panel.contentView = background
         panel.onResignKey = { [weak self] in self?.hide() }
+    }
+
+    /// Draws the panel with a theme and background opacity. Applies at once, also while the panel is open.
+    func apply(_ theme: Theme, opacity: Int) {
+        background.apply(theme, opacity: opacity)
+        panel.invalidateShadow()
     }
 
     func toggle() {
@@ -80,19 +84,6 @@ final class PanelController {
         guard let view = panel.contentView else { return }
         let location = NSPoint(x: Self.size.width - menu.size.width - 16, y: 44 + menu.size.height)
         menu.popUp(positioning: nil, at: location, in: view)
-    }
-
-    /// A stretchable rounded rectangle that clips the blurred background to the panel's shape.
-    private static func roundedMask(radius: CGFloat) -> NSImage {
-        let edge = radius * 2 + 1
-        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
-        image.resizingMode = .stretch
-        return image
     }
 
     private func placeOnScreenUnderPointer() {
