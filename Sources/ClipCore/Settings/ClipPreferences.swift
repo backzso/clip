@@ -10,6 +10,12 @@ public struct ClipPreferences: Equatable, Sendable {
     /// nil means the default Shift-Command-V, resolved for the current keyboard layout.
     public var customHotKey: HotKeyCombo?
     public var hasCompletedOnboarding: Bool
+    /// The look of the panel.
+    public var theme: ThemeID
+    /// How opaque the panel's background is, in percent. Text, icons and decorations stay fully opaque.
+    public var backgroundOpacity: Int {
+        didSet { backgroundOpacity = Self.clampedOpacity(backgroundOpacity) }
+    }
 
     public init(
         retentionDays: Int,
@@ -18,7 +24,9 @@ public struct ClipPreferences: Equatable, Sendable {
         autoPaste: Bool,
         showMenuBarIcon: Bool,
         customHotKey: HotKeyCombo?,
-        hasCompletedOnboarding: Bool
+        hasCompletedOnboarding: Bool,
+        theme: ThemeID = .system,
+        backgroundOpacity: Int = 100
     ) {
         self.retentionDays = retentionDays
         self.maxItems = maxItems
@@ -27,6 +35,14 @@ public struct ClipPreferences: Equatable, Sendable {
         self.showMenuBarIcon = showMenuBarIcon
         self.customHotKey = customHotKey
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.theme = theme
+        self.backgroundOpacity = Self.clampedOpacity(backgroundOpacity)
+    }
+
+    public static let backgroundOpacityRange = 40...100
+
+    private static func clampedOpacity(_ value: Int) -> Int {
+        min(max(value, backgroundOpacityRange.lowerBound), backgroundOpacityRange.upperBound)
     }
 
     /// Password managers and the system keychain. Copies from these apps are never stored.
@@ -75,6 +91,8 @@ public final class PreferencesStore {
         static let showMenuBarIcon = "showMenuBarIcon"
         static let customHotKey = "customHotKey"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
+        static let theme = "theme"
+        static let backgroundOpacity = "backgroundOpacity"
     }
 
     private let defaults: UserDefaults
@@ -95,7 +113,9 @@ public final class PreferencesStore {
                 try? JSONDecoder().decode(HotKeyCombo.self, from: $0)
             },
             hasCompletedOnboarding: defaults.object(forKey: Key.hasCompletedOnboarding) as? Bool
-                ?? standard.hasCompletedOnboarding
+                ?? standard.hasCompletedOnboarding,
+            theme: ThemeID(storedValue: defaults.string(forKey: Key.theme)),
+            backgroundOpacity: defaults.object(forKey: Key.backgroundOpacity) as? Int ?? standard.backgroundOpacity
         )
     }
 
@@ -111,5 +131,7 @@ public final class PreferencesStore {
             defaults.removeObject(forKey: Key.customHotKey)
         }
         defaults.set(preferences.hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding)
+        defaults.set(preferences.theme.rawValue, forKey: Key.theme)
+        defaults.set(preferences.backgroundOpacity, forKey: Key.backgroundOpacity)
     }
 }
