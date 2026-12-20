@@ -35,7 +35,8 @@ enum ActionsMenu {
     }
 }
 
-/// A menu item that runs a closure.
+/// A menu item that runs a closure. Its shortcut shows exactly as written: macOS does not move it
+/// to another key for the current keyboard layout, so ⌘, stays ⌘, on Turkish layouts.
 final class ClosureMenuItem: NSMenuItem {
     private let handler: () -> Void
 
@@ -43,6 +44,7 @@ final class ClosureMenuItem: NSMenuItem {
         self.handler = handler
         super.init(title: title, action: #selector(run), keyEquivalent: key)
         keyEquivalentModifierMask = modifiers
+        allowsAutomaticKeyEquivalentLocalization = false
         target = self
     }
 

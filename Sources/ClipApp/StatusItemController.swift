@@ -17,7 +17,7 @@ final class StatusItemController {
         menu.addItem(ClosureMenuItem(String(localized: "Settings…"), key: ",", modifiers: .command) { onOpenSettings() })
         menu.addItem(ClosureMenuItem(String(localized: "Check for Updates…"), key: "", modifiers: []) { onCheckForUpdates() })
         menu.addItem(.separator())
-        menu.addItem(withTitle: String(localized: "Quit Clip"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(ClosureMenuItem(String(localized: "Quit Clip"), key: "q", modifiers: .command) { NSApp.terminate(nil) })
         item.menu = menu
     }
 
