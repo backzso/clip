@@ -64,7 +64,8 @@ final class PasteboardWriterTests: XCTestCase {
         PasteboardWriter.write([item([("public.png", png)])], kind: .image, mode: .original, to: pasteboard)
         let snapshot = try readBack()
         XCTAssertEqual(snapshot.data(forType: "public.png"), png)
-        let tiff = try XCTUnwrap(snapshot.data(forType: "public.tiff"))
+        // Read directly: PasteboardReader leaves out a TIFF that sits next to a PNG.
+        let tiff = try XCTUnwrap(pasteboard.data(forType: .tiff))
         XCTAssertEqual(ImageNormalizer.pixelSize(of: tiff)?.width, 4)
     }
 

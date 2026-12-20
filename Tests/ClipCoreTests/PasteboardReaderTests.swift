@@ -91,4 +91,32 @@ final class PasteboardReaderTests: XCTestCase {
         }
         XCTAssertEqual(snapshot.byteCount, 900_000)
     }
+
+    func testSkipsTIFFNextToPNG() {
+        // Screenshots carry the picture as PNG and as a much larger TIFF. Images are stored as PNG
+        // and TIFF is written again on paste, so the TIFF is not read and does not count toward the limit.
+        let png = TestImages.png(width: 64, height: 64)
+        let tiff = TestImages.tiff(width: 64, height: 64)
+        let item = NSPasteboardItem()
+        item.setData(png, forType: .png)
+        item.setData(tiff, forType: .tiff)
+        pasteboard.writeObjects([item])
+
+        guard case .snapshot(let snapshot) = PasteboardReader.read(pasteboard, maxBytes: png.count + 16) else {
+            return XCTFail("the PNG alone fits the limit; types: \(pasteboard.pasteboardItems?.first?.types ?? [])")
+        }
+        XCTAssertEqual(snapshot.data(forType: "public.png"), png)
+        XCTAssertNil(snapshot.data(forType: "public.tiff"))
+    }
+
+    func testKeepsTIFFWhenItIsTheOnlyImage() {
+        let tiff = TestImages.tiff(width: 8, height: 8)
+        let item = NSPasteboardItem()
+        item.setData(tiff, forType: .tiff)
+        pasteboard.writeObjects([item])
+        guard case .snapshot(let snapshot) = PasteboardReader.read(pasteboard) else {
+            return XCTFail("expected a snapshot")
+        }
+        XCTAssertEqual(snapshot.data(forType: "public.tiff"), tiff)
+    }
 }

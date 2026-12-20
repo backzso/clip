@@ -13,6 +13,8 @@ public enum PasteboardTypes {
     /// Set on copies that arrived through Universal Clipboard.
     public static let remote = "com.apple.is-remote-clipboard"
     public static let imageTypes: Set<String> = [png, tiff, "public.jpeg", "public.heic"]
+    /// Image formats much smaller than TIFF; when one of them is there, the TIFF next to it is not read.
+    public static let compactImageTypes: Set<String> = [png, "public.jpeg", "public.heic"]
     /// UTF-16 external representation of plain text (with a byte order mark).
     public static let utf16ExternalPlainText = "public.utf16-external-plain-text"
     /// UTF-16 plain text in native byte order.
