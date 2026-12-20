@@ -9,6 +9,8 @@ public enum ClipLimits {
     public static let maxImageReadBytes = 134_217_728
     /// Characters of text shown in the preview pane.
     public static let previewCharacters = 20_000
+    /// Texts longer than this, in UTF-8 bytes, are not offered transforms: checking them would slow the menu down.
+    public static let maxTransformBytes = 1_000_000
     /// Characters of text that are searchable.
     public static let searchCharacters = 100_000
     /// Characters of the single-line preview shown in a list row.
