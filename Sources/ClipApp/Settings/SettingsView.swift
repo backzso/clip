@@ -140,8 +140,7 @@ private struct HistorySettings: View {
         .formStyle(.grouped)
         .alert(String(localized: "Clear all unpinned items?"), isPresented: $confirmClear) {
             Button(String(localized: "Clear"), role: .destructive) {
-                let store = environment.store
-                Task { try? await store.clearUnpinned() }
+                Task { await environment.clearHistory() }
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {

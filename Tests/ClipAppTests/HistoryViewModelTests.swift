@@ -176,4 +176,18 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertEqual(model.flatItems.map(\.preview), ["öğe 4", "öğe 3"])
         XCTAssertTrue(model.hasMore)
     }
+
+    func testPrepareForShowKeepsTheSelection() async throws {
+        try await record("eski", 0)
+        try await record("yeni", 1)
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        model.moveSelection(by: 1)
+        let focus = model.focusRequest
+        model.prepareForShow()
+        await model.settle()
+        XCTAssertEqual(model.selectedItem?.preview, "eski")
+        XCTAssertEqual(model.focusRequest, focus + 1)
+    }
 }

@@ -54,16 +54,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onWillShow = { [weak self] in
             guard let self else { return }
             self.model.targetAppName = self.panel.previousApp?.localizedName
-            self.model.reset()
+            self.model.prepareForShow()
         }
+        // Reset on closing rather than on opening, so the panel never shows the last search for a frame.
+        panel.onDidHide = { [weak self] in self?.model.reset() }
         panel.onCommand = { [weak self] command in
             self?.handle(command) ?? false
         }
 
-        environment.capture.onStored = { [weak self] in
-            guard let self, self.panel.isVisible else { return }
-            self.model.reload()
-        }
+        environment.capture.onStored = { [weak self] in self?.refreshList() }
+        environment.onHistoryChanged = { [weak self] in self?.refreshList() }
         environment.onChange = { [weak self] old, new in
             self?.preferencesChanged(from: old, to: new)
         }
@@ -207,14 +207,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Retention
 
     private func applyRetention() {
-        let preferences = environment.current
-        let store = environment.store
-        Task.detached(priority: .background) {
-            _ = try? await store.applyRetention(
-                maxAge: TimeInterval(preferences.retentionDays) * 86_400,
-                maxItems: preferences.maxItems,
-                now: Date()
-            )
-        }
+        let environment = environment!
+        Task(priority: .background) { await environment.applyRetention() }
+    }
+
+    /// Keeps the list current. While the panel is closed it stays as the next opening should show it:
+    /// no search, newest entry selected.
+    private func refreshList() {
+        model.reload(selectFirst: !panel.isVisible)
     }
 }

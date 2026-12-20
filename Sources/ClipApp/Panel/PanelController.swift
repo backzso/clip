@@ -12,6 +12,8 @@ final class PanelController {
     /// The app that was frontmost when the panel opened; it receives the paste.
     private(set) var previousApp: NSRunningApplication?
     var onWillShow: (() -> Void)?
+    /// Called after the panel closes.
+    var onDidHide: (() -> Void)?
     var onCommand: ((PanelCommand) -> Bool)? {
         didSet { panel.onCommand = onCommand }
     }
@@ -54,6 +56,7 @@ final class PanelController {
     func hide() {
         guard panel.isVisible else { return }
         panel.orderOut(nil)
+        onDidHide?()
     }
 
     /// Orders the panel in once, fully transparent and without focus, so the first real opening
@@ -61,11 +64,15 @@ final class PanelController {
     func prewarm() {
         guard !panel.isVisible else { return }
         let alpha = panel.alphaValue
+        let animation = panel.animationBehavior
+        // No fade: a fade-out would still be running when the alpha comes back.
+        panel.animationBehavior = .none
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         panel.displayIfNeeded()
         panel.orderOut(nil)
         panel.alphaValue = alpha
+        panel.animationBehavior = animation
     }
 
     /// Opens a menu above the footer, at the right edge of the panel.

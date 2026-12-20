@@ -19,6 +19,8 @@ final class AppEnvironment: ObservableObject {
     var onChange: ((ClipPreferences, ClipPreferences) -> Void)?
     /// Turns the global shortcut off while Settings records a new one, and back on.
     var setHotKeyPaused: ((Bool) -> Void)?
+    /// Called after entries were removed outside the panel (Clear History, the history limits).
+    var onHistoryChanged: (() -> Void)?
 
     init(store: ClipStore, preferences: PreferencesStore) {
         self.store = store
@@ -48,6 +50,23 @@ final class AppEnvironment: ObservableObject {
         current = new
         preferences.save(new)
         onChange?(old, new)
+    }
+
+    /// "Clear History": removes every entry that is not pinned.
+    func clearHistory() async {
+        try? await store.clearUnpinned()
+        onHistoryChanged?()
+    }
+
+    /// Removes what the history limits no longer allow, and tells the app when anything was removed.
+    func applyRetention(now: Date = Date()) async {
+        let preferences = current
+        let removed = (try? await store.applyRetention(
+            maxAge: TimeInterval(preferences.retentionDays) * 86_400,
+            maxItems: preferences.maxItems,
+            now: now
+        )) ?? 0
+        if removed > 0 { onHistoryChanged?() }
     }
 
     /// The shortcut in use: the custom one, or Shift-Command and the layout's "V" key.

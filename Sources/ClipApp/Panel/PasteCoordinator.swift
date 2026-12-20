@@ -102,6 +102,8 @@ final class PasteCoordinator {
                 self.toast(String(localized: "Copied. Press ⌘V to paste."))
             }
             try? await self.store.markUsed(item.id, at: Date())
+            // The panel is closed; its next opening shows this entry first.
+            self.model.reload(selectFirst: true)
         }
     }
 
@@ -111,6 +113,7 @@ final class PasteCoordinator {
             self.hidePanel()
             self.toast(String(localized: "Copied"))
             try? await self.store.markUsed(item.id, at: Date())
+            self.model.reload(selectFirst: true)
         }
     }
 

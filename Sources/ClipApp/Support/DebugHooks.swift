@@ -80,7 +80,9 @@ final class DebugHooks: NSObject {
             state visible=\(window.isVisible, privacy: .public) key=\(window.isKeyWindow, privacy: .public) \
             frame=\(NSStringFromRect(window.frame), privacy: .public) screen=\(NSStringFromRect(screen), privacy: .public) \
             frontmost=\(frontmost, privacy: .public) previous=\(self.panel.previousApp?.localizedName ?? "-", privacy: .public) \
-            appActive=\(NSApp.isActive, privacy: .public)
+            appActive=\(NSApp.isActive, privacy: .public) query="\(self.model.query, privacy: .public)" \
+            items=\(self.model.flatItems.count, privacy: .public) \
+            selectedIndex=\(self.model.flatItems.firstIndex { $0.id == self.model.selectedID } ?? -1, privacy: .public)
             """)
     }
 

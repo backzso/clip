@@ -54,7 +54,14 @@ final class HistoryViewModel: ObservableObject {
         flatItems.isEmpty && query.isEmpty && kindFilter == nil
     }
 
-    /// Called when the panel opens: empty search, no filter, newest entry selected.
+    /// Called when the panel opens. The list was reset when the panel closed and kept current since,
+    /// so this only puts the cursor back in the search field and refreshes the list in place.
+    func prepareForShow() {
+        focusRequest += 1
+        reload()
+    }
+
+    /// Empty search, no filter, newest entry selected. Called when the panel closes, so it opens like this.
     func reset() {
         query = ""
         kindFilter = nil

@@ -206,4 +206,18 @@ final class PasteCoordinatorTests: XCTestCase {
         coordinator.revealSelectedFiles()
         XCTAssertEqual(revealed.map { $0.map(\.path) }, [["/tmp/a.pdf"]])
     }
+
+    func testPasteMovesTheEntryToTheTopForTheNextOpening() async throws {
+        // Copied in the past, so the paste (now) is the most recent use.
+        try await record("eski", -300_000_000)
+        try await record("yeni", -299_999_999)
+        await loadModel()
+        model.moveSelection(by: 1)
+        let coordinator = makeCoordinator()
+        _ = coordinator.handle(.paste(.original))
+        await coordinator.settle()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["eski", "yeni"])
+        XCTAssertEqual(model.selectedItem?.preview, "eski")
+    }
 }
