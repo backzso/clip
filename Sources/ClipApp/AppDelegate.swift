@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var environment: AppEnvironment!
     private var panel: PanelController!
+    private var model: HistoryViewModel!
     private let hotKey = GlobalHotKey()
     private var retentionTimer: Timer?
     #if DEBUG
@@ -32,14 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        panel = PanelController(rootView: Text("Clip").frame(maxWidth: .infinity, maxHeight: .infinity))
+        model = HistoryViewModel(store: environment.store)
+        panel = PanelController(rootView: HistoryView(model: model))
+        panel.onWillShow = { [weak self] in
+            guard let self else { return }
+            self.model.targetAppName = self.panel.previousApp?.localizedName
+            self.model.reset()
+        }
         panel.onCommand = { [weak self] command in
-            guard let self else { return false }
-            if command == .escape {
-                self.panel.hide()
-                return true
-            }
-            return false
+            self?.handle(command) ?? false
+        }
+        environment.capture.onStored = { [weak self] in
+            guard let self, self.panel.isVisible else { return }
+            self.model.reload()
         }
 
         environment.capture.start()
@@ -54,8 +60,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil, suspensionBehavior: .deliverImmediately
         )
         #if DEBUG
-        debugHooks = DebugHooks(panel: panel)
+        debugHooks = DebugHooks(panel: panel, model: model)
         #endif
+    }
+
+    // MARK: Panel commands
+
+    private func handle(_ command: PanelCommand) -> Bool {
+        switch command {
+        case .moveSelection(let delta):
+            model.moveSelection(by: delta)
+            return true
+        case .cycleKindFilter:
+            model.cycleKindFilter()
+            return true
+        case .escape:
+            if model.query.isEmpty {
+                panel.hide()
+            } else {
+                model.query = ""
+            }
+            return true
+        default:
+            return false
+        }
     }
 
     // MARK: Hotkey

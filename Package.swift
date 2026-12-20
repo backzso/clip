@@ -9,5 +9,6 @@ let package = Package(
         .target(name: "ClipCore", linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "ClipApp", dependencies: ["ClipCore"]),
         .testTarget(name: "ClipCoreTests", dependencies: ["ClipCore"]),
+        .testTarget(name: "ClipAppTests", dependencies: ["ClipApp", "ClipCore"]),
     ]
 )

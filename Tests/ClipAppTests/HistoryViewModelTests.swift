@@ -1,0 +1,120 @@
+import XCTest
+import ClipCore
+@testable import ClipApp
+
+extension HistoryViewModel {
+    /// Waits for the list and preview loads started so far.
+    func settle() async {
+        await listTask?.value
+        await detailTask?.value
+    }
+}
+
+@MainActor
+final class HistoryViewModelTests: XCTestCase {
+    var directory: URL!
+    var store: ClipStore!
+
+    override func setUp() async throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("clip-vm-\(UUID().uuidString)")
+        store = try ClipStore(directory: directory)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    @discardableResult
+    private func record(_ text: String, _ offset: Double) async throws -> ClipID {
+        let snapshot = PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
+            PasteboardRepresentation(type: "public.utf8-plain-text", data: Data(text.utf8)),
+        ])])
+        return try await store.record(Classifier.classify(snapshot)!, source: .unknown,
+                                      at: Date(timeIntervalSince1970: 1_800_000_000 + offset))
+    }
+
+    func testResetSelectsNewestAndClearsSearch() async throws {
+        try await record("eski", 0)
+        try await record("yeni", 1)
+        let model = HistoryViewModel(store: store)
+        model.query = "eski"
+        model.kindFilter = .link
+        model.reset()
+        await model.settle()
+        XCTAssertEqual(model.query, "")
+        XCTAssertNil(model.kindFilter)
+        XCTAssertEqual(model.flatItems.map(\.preview), ["yeni", "eski"])
+        XCTAssertEqual(model.selectedItem?.preview, "yeni")
+    }
+
+    func testQueryFiltersAndSelectsFirstMatch() async throws {
+        try await record("Şifre kapı", 0)
+        try await record("pencere", 1)
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        model.query = "sifre"
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["Şifre kapı"])
+        XCTAssertEqual(model.selectedItem?.preview, "Şifre kapı")
+    }
+
+    func testMoveSelectionStopsAtEnds() async throws {
+        for (index, text) in ["a", "b", "c"].enumerated() { try await record(text, Double(index)) }
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        model.moveSelection(by: -1)
+        XCTAssertEqual(model.selectedItem?.preview, "c")
+        model.moveSelection(by: 1)
+        model.moveSelection(by: 1)
+        model.moveSelection(by: 1)
+        XCTAssertEqual(model.selectedItem?.preview, "a")
+    }
+
+    func testDetailFollowsSelection() async throws {
+        try await record("ilk", 0)
+        try await record("ikinci", 1)
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        model.moveSelection(by: 1)
+        await model.settle()
+        XCTAssertEqual(model.detail?.text, "ilk")
+    }
+
+    func testReloadKeepsSelectionWhenStillListed() async throws {
+        try await record("a", 0)
+        try await record("b", 1)
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        model.moveSelection(by: 1)
+        try await record("c", 2)
+        model.reload()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["c", "b", "a"])
+        XCTAssertEqual(model.selectedItem?.preview, "a")
+    }
+
+    func testCycleKindFilterOrder() {
+        let model = HistoryViewModel(store: store)
+        var seen: [ClipKind?] = []
+        for _ in 0..<5 {
+            model.cycleKindFilter()
+            seen.append(model.kindFilter)
+        }
+        XCTAssertEqual(seen, [.text, .image, .file, .link, nil])
+    }
+
+    func testSectionsGroupTheList() async throws {
+        let pinned = try await record("sabit", 0)
+        try await store.setPinned(pinned, true, at: Date(timeIntervalSince1970: 1_800_000_010))
+        try await record("normal", 1)
+        let model = HistoryViewModel(store: store)
+        model.reset()
+        await model.settle()
+        XCTAssertEqual(model.sections.first?.section, .pinned)
+        XCTAssertEqual(model.sections.first?.items.map(\.preview), ["sabit"])
+    }
+}

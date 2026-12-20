@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 final class PanelController {
     static let size = NSSize(width: 780, height: 480)
+    static let cornerRadius: CGFloat = 14
 
     private let panel: HistoryPanel
     /// The app that was frontmost when the panel opened; it receives the paste.
@@ -23,6 +24,7 @@ final class PanelController {
         background.material = .popover
         background.blendingMode = .behindWindow
         background.state = .active
+        background.maskImage = Self.roundedMask(radius: Self.cornerRadius)
         let hosting = NSHostingView(rootView: rootView)
         hosting.frame = background.bounds
         hosting.autoresizingMask = [.width, .height]
@@ -43,11 +45,25 @@ final class PanelController {
         onWillShow?()
         placeOnScreenUnderPointer()
         panel.makeKeyAndOrderFront(nil)
+        panel.invalidateShadow()
     }
 
     func hide() {
         guard panel.isVisible else { return }
         panel.orderOut(nil)
+    }
+
+    /// A stretchable rounded rectangle that clips the blurred background to the panel's shape.
+    private static func roundedMask(radius: CGFloat) -> NSImage {
+        let edge = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 
     private func placeOnScreenUnderPointer() {

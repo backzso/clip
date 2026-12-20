@@ -4,15 +4,18 @@ import OSLog
 
 /// Development-only remote control, so the panel can be checked without a person at the keyboard.
 /// Post the distributed notification "dev.backz.clip.debug" with one of these objects:
-///   show, hide, toggle, state, snapshot:<absolute path of a PNG to write>
+///   show, hide, toggle, state, filter, reload, query:<text>, move:<delta>,
+///   snapshot:<absolute path of a PNG to write>
 /// Results are written to the unified log (subsystem dev.backz.clip, category debug).
 @MainActor
 final class DebugHooks: NSObject {
     private let panel: PanelController
+    private let model: HistoryViewModel
     private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
 
-    init(panel: PanelController) {
+    init(panel: PanelController, model: HistoryViewModel) {
         self.panel = panel
+        self.model = model
         super.init()
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(handle(_:)), name: .init("dev.backz.clip.debug"),
@@ -27,9 +30,15 @@ final class DebugHooks: NSObject {
         case "hide": panel.hide()
         case "toggle": panel.toggle()
         case "state": logState()
+        case "filter": model.cycleKindFilter()
+        case "reload": model.reload()
         default:
             if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))
+            } else if command.hasPrefix("query:") {
+                model.query = String(command.dropFirst("query:".count))
+            } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
+                model.moveSelection(by: delta)
             }
         }
     }
