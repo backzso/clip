@@ -37,10 +37,22 @@ private struct GeneralSettings: View {
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError = false
     @State private var trusted = AccessibilityPermission.isTrusted
+    @State private var pasteboardDenied = PasteboardAccess.isDenied
     private let permissionTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
+            if pasteboardDenied {
+                Section {
+                    HStack {
+                        Text("Clip can't see what you copy: macOS is set to deny it access to the clipboard.")
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                        Spacer()
+                        Button(String(localized: "Open System Settings")) { PasteboardAccess.openSystemSettings() }
+                    }
+                }
+            }
             Section {
                 LabeledContent(String(localized: "Shortcut")) {
                     HotKeyRecorder(environment: environment)
@@ -107,6 +119,7 @@ private struct GeneralSettings: View {
         .formStyle(.grouped)
         .onReceive(permissionTimer) { _ in
             trusted = AccessibilityPermission.isTrusted
+            pasteboardDenied = PasteboardAccess.isDenied
             launchAtLogin = LaunchAtLogin.isEnabled
         }
     }

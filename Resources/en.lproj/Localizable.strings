@@ -89,3 +89,4 @@
 "Choose a different shortcut in Settings." = "Choose a different shortcut in Settings.";
 "Open Settings" = "Open Settings";
 "OK" = "OK";
+"Clip can't see what you copy: macOS is set to deny it access to the clipboard." = "Clip can't see what you copy: macOS is set to deny it access to the clipboard.";
