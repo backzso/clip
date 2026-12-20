@@ -28,6 +28,8 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var focusRequest = 0
     /// Name of the app that will receive the paste.
     @Published var targetAppName: String?
+    /// The row under the pointer, if any.
+    @Published private(set) var hoveredID: ClipID?
 
     private(set) var flatItems: [ClipSummary] = []
     let store: ClipStore
@@ -65,6 +67,7 @@ final class HistoryViewModel: ObservableObject {
     func reset() {
         query = ""
         kindFilter = nil
+        hoveredID = nil
         focusRequest += 1
         reload(selectFirst: true)
     }
@@ -97,6 +100,16 @@ final class HistoryViewModel: ObservableObject {
         hasMore = false
         limit += pageSize
         reload()
+    }
+
+    /// Called when the pointer enters or leaves a row. A row's exit can arrive after the next row's entry,
+    /// so an exit only clears the row it belongs to.
+    func setHovered(_ id: ClipID, _ hovering: Bool) {
+        if hovering {
+            hoveredID = id
+        } else if hoveredID == id {
+            hoveredID = nil
+        }
     }
 
     func moveSelection(by delta: Int) {

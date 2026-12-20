@@ -190,4 +190,17 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertEqual(model.selectedItem?.preview, "eski")
         XCTAssertEqual(model.focusRequest, focus + 1)
     }
+
+    func testHoverFollowsTheRowUnderThePointer() {
+        let model = HistoryViewModel(store: store)
+        let first = ClipID(rawValue: 1)
+        let second = ClipID(rawValue: 2)
+        model.setHovered(first, true)
+        model.setHovered(second, true)
+        // The first row's exit can arrive after the second row's entry.
+        model.setHovered(first, false)
+        XCTAssertEqual(model.hoveredID, second)
+        model.setHovered(second, false)
+        XCTAssertNil(model.hoveredID)
+    }
 }

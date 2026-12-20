@@ -63,16 +63,22 @@ private struct HistoryList: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(model.sections) { group in
-                        Text(group.section.title)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.top, 10)
-                            .padding(.bottom, 2)
-                        ForEach(group.items) { item in
-                            ItemRow(item: item, isSelected: item.id == model.selectedID)
-                                .id(item.id)
+                    // One flat list of headings and entries, so an entry that moves to another section
+                    // (pinning) is a move within the list and its row is drawn again.
+                    ForEach(rows) { row in
+                        switch row {
+                        case .header(let section):
+                            Text(section.title)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.top, 10)
+                                .padding(.bottom, 2)
+                        case .item(let item):
+                            ItemRow(item: item, isSelected: item.id == model.selectedID,
+                                    isHovered: item.id == model.hoveredID,
+                                    onTogglePin: { onAction(.togglePin, item) })
+                                .onHover { model.setHovered(item.id, $0) }
                                 .onTapGesture { click(item) }
                                 .contextMenu {
                                     RowActionsMenu(item: item, actions: ClipAction.actions(for: item),
@@ -91,7 +97,7 @@ private struct HistoryList: View {
                 .padding(8)
             }
             .onChange(of: model.selectedID) { _, id in
-                if let id { proxy.scrollTo(id) }
+                if let id { proxy.scrollTo(HistoryRow.ID.item(id)) }
             }
             .overlay {
                 if model.flatItems.isEmpty {
@@ -107,6 +113,10 @@ private struct HistoryList: View {
         }
     }
 
+    private var rows: [HistoryRow] {
+        model.sections.flatMap { group in [HistoryRow.header(group.section)] + group.items.map(HistoryRow.item) }
+    }
+
     /// Selects on the first click right away; a second click within the double-click interval pastes.
     private func click(_ item: ClipSummary) {
         let now = ProcessInfo.processInfo.systemUptime
@@ -116,6 +126,24 @@ private struct HistoryList: View {
         } else {
             lastClick = (item.id, now)
             model.selectedID = item.id
+        }
+    }
+}
+
+/// One line of the history list: a section heading or an entry.
+enum HistoryRow: Identifiable {
+    case header(ClipSection)
+    case item(ClipSummary)
+
+    enum ID: Hashable {
+        case header(ClipSection)
+        case item(ClipID)
+    }
+
+    var id: ID {
+        switch self {
+        case .header(let section): .header(section)
+        case .item(let item): .item(item.id)
         }
     }
 }
