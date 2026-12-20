@@ -62,9 +62,7 @@ final class AppEnvironment: ObservableObject {
     func applyRetention(now: Date = Date()) async {
         let preferences = current
         let removed = (try? await store.applyRetention(
-            maxAge: TimeInterval(preferences.retentionDays) * 86_400,
-            maxItems: preferences.maxItems,
-            now: now
+            maxAge: preferences.maxAge, maxItems: preferences.maxItems, now: now
         )) ?? 0
         if removed > 0 { onHistoryChanged?() }
     }

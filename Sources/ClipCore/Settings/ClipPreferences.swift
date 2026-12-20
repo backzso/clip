@@ -51,6 +51,9 @@ public struct ClipPreferences: Equatable, Sendable {
     public static let retentionChoices = [1, 7, 30, 90, 365]
     public static let maxItemChoices = [500, 1_000, 5_000, 10_000]
 
+    /// How long an unpinned entry is kept, in seconds.
+    public var maxAge: TimeInterval { TimeInterval(retentionDays) * 86_400 }
+
     public static let standard = ClipPreferences(
         retentionDays: 30,
         maxItems: 5_000,

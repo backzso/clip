@@ -5,6 +5,13 @@ private final class StoredCallback: @unchecked Sendable {
     var action: (() -> Void)?
 }
 
+/// A copy waiting to be stored, with the history limits in force when it was made.
+private struct PendingCopy: Sendable {
+    let captured: CapturedSnapshot
+    let maxAge: TimeInterval
+    let maxItems: Int
+}
+
 /// Connects the pasteboard monitor to the store: copies are classified and stored one at a time, in order.
 /// Use it from the main thread.
 public final class CaptureService {
@@ -17,7 +24,7 @@ public final class CaptureService {
     private let callback = StoredCallback()
 
     private var monitor: PasteboardMonitor!
-    private let continuation: AsyncStream<CapturedSnapshot>.Continuation
+    private let continuation: AsyncStream<PendingCopy>.Continuation
     private var consumer: Task<Void, Never>?
 
     public init(
@@ -28,7 +35,7 @@ public final class CaptureService {
         nameForBundleID: @escaping (String) -> String? = CaptureService.applicationName(forBundleID:),
         interval: TimeInterval = ClipLimits.pollInterval
     ) {
-        let (stream, continuation) = AsyncStream.makeStream(of: CapturedSnapshot.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: PendingCopy.self)
         self.continuation = continuation
         monitor = PasteboardMonitor(
             pasteboard: pasteboard,
@@ -36,13 +43,19 @@ public final class CaptureService {
             filter: { CaptureFilter(excludedBundleIDs: Set(preferences().excludedBundleIDs)) },
             frontmostApp: frontmostApp,
             nameForBundleID: nameForBundleID,
-            onCapture: { continuation.yield($0) }
+            onCapture: { captured in
+                let limits = preferences()
+                continuation.yield(PendingCopy(captured: captured, maxAge: limits.maxAge, maxItems: limits.maxItems))
+            }
         )
         consumer = Task.detached(priority: .utility) { [callback] in
-            for await captured in stream {
+            for await copy in stream {
+                let captured = copy.captured
                 guard let clip = Classifier.classify(captured.snapshot) else { continue }
                 do {
                     try await store.record(clip, source: captured.source, at: captured.date)
+                    // The history limits hold after every copy, not only at the hourly cleanup.
+                    try await store.applyRetention(maxAge: copy.maxAge, maxItems: copy.maxItems, now: captured.date)
                 } catch {
                     continue
                 }

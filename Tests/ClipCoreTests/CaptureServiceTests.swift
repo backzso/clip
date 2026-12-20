@@ -48,6 +48,29 @@ final class CaptureServiceTests: StoreTestCase {
         XCTAssertEqual(try waitForList(store).map(\.preview), ["açık"])
     }
 
+    func testKeepsTheEntryLimitAfterEachCopy() throws {
+        let (store, _) = try makeStore()
+        let pasteboard = FakePasteboard()
+        var preferences = ClipPreferences.standard
+        preferences.maxItems = 2
+        let service = CaptureService(store: store, preferences: { preferences }, pasteboard: pasteboard,
+                                     frontmostApp: { .unknown }, interval: 0.01)
+        let stored = expectation(description: "three stored")
+        stored.expectedFulfillmentCount = 3
+        stored.assertForOverFulfill = true
+        service.onStored = { stored.fulfill() }
+        service.start()
+        defer { service.stop() }
+
+        for text in ["bir", "iki", "üç"] {
+            pasteboard.copy(text)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        wait(for: [stored], timeout: 5)
+
+        XCTAssertEqual(try waitForList(store).map(\.preview), ["üç", "iki"])
+    }
+
     /// Reads the store from a synchronous test.
     private func waitForList(_ store: ClipStore) throws -> [ClipSummary] {
         var result: Result<[ClipSummary], Error>?
