@@ -7,6 +7,8 @@ struct HistoryView: View {
     @ObservedObject var model: HistoryViewModel
     var onActivate: (ClipSummary) -> Void = { _ in }
     var onShowActions: () -> Void = {}
+    /// A menu action picked for a row with a right click.
+    var onAction: (ClipAction, ClipSummary) -> Void = { _, _ in }
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -14,7 +16,7 @@ struct HistoryView: View {
             searchBar
             Divider()
             HStack(spacing: 0) {
-                HistoryList(model: model, onActivate: onActivate)
+                HistoryList(model: model, onActivate: onActivate, onAction: onAction)
                     .frame(width: 312)
                 Divider()
                 PreviewPane(detail: model.detail)
@@ -54,6 +56,7 @@ struct HistoryView: View {
 private struct HistoryList: View {
     @ObservedObject var model: HistoryViewModel
     var onActivate: (ClipSummary) -> Void
+    var onAction: (ClipAction, ClipSummary) -> Void
     @State private var lastClick: (id: ClipID, time: TimeInterval)?
 
     var body: some View {
@@ -71,6 +74,10 @@ private struct HistoryList: View {
                             ItemRow(item: item, isSelected: item.id == model.selectedID)
                                 .id(item.id)
                                 .onTapGesture { click(item) }
+                                .contextMenu {
+                                    RowActionsMenu(item: item, actions: ClipAction.actions(for: item),
+                                                   targetAppName: model.targetAppName) { onAction($0, item) }
+                                }
                         }
                     }
                     if model.hasMore {

@@ -48,7 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel = PanelController(rootView: HistoryView(
             model: model,
             onActivate: { [weak self] item in self?.coordinator.paste(item, mode: .original) },
-            onShowActions: { [weak self] in self?.showActions() }
+            onShowActions: { [weak self] in self?.showActions() },
+            onAction: { [weak self] action, item in self?.coordinator.perform(action, on: item) }
         ))
         coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)
         panel.onWillShow = { [weak self] in
@@ -146,10 +147,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let item = model.selectedItem else { return }
         let menu = ActionsMenu.make(
             for: item,
+            actions: ClipAction.actions(for: item),
             targetAppName: model.targetAppName,
-            perform: { [weak self] command in _ = self?.handle(command) },
-            openLink: { [weak self] in self?.coordinator.openSelectedLink() },
-            revealFiles: { [weak self] in self?.coordinator.revealSelectedFiles() }
+            perform: { [weak self] action in self?.coordinator.perform(action, on: item) }
         )
         panel.popUpMenu(menu)
     }

@@ -1,0 +1,21 @@
+import XCTest
+import ClipCore
+
+final class ClipActionTests: XCTestCase {
+    private func entry(_ kind: ClipKind) -> ClipSummary {
+        ClipSummary(id: ClipID(rawValue: 1), kind: kind, preview: "x", source: .unknown, firstCopiedAt: Date(),
+                    lastCopiedAt: Date(), copyCount: 1, isPinned: false, metadata: ClipMetadata(byteCount: 1),
+                    thumbnailURL: nil)
+    }
+
+    func testTextLinkFileImageActions() {
+        XCTAssertEqual(ClipAction.actions(for: entry(.text)),
+                       [[.paste, .pastePlainText, .copy], [.togglePin], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.link)),
+                       [[.paste, .pastePlainText, .copy], [.togglePin, .openLink], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.file)),
+                       [[.paste, .pastePlainText, .copy], [.togglePin, .revealInFinder], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.image)),
+                       [[.paste, .copy], [.togglePin], [.delete]])
+    }
+}

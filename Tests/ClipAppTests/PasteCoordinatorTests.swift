@@ -191,20 +191,48 @@ final class PasteCoordinatorTests: XCTestCase {
         }
     }
 
-    func testOpenLinkAndRevealFiles() async throws {
+    func testOpenLinkAndRevealFilesOfTheGivenEntry() async throws {
         try await record("https://backz.dev", 0)
-        await loadModel()
-        let coordinator = makeCoordinator()
-        coordinator.openSelectedLink()
-        XCTAssertEqual(opened, [URL(string: "https://backz.dev")!])
-
         let fileClip = Classifier.classify(PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
             PasteboardRepresentation(type: "public.file-url", data: Data("file:///tmp/a.pdf".utf8)),
         ])]))!
         try await store.record(fileClip, source: .unknown, at: Date(timeIntervalSince1970: 1_800_000_010))
         await loadModel()
-        coordinator.revealSelectedFiles()
+        let coordinator = makeCoordinator()
+        let link = try XCTUnwrap(model.flatItems.first { $0.kind == .link })
+        let file = try XCTUnwrap(model.flatItems.first { $0.kind == .file })
+        coordinator.perform(.openLink, on: link)
+        XCTAssertEqual(opened, [URL(string: "https://backz.dev")!])
+        model.selectedID = link.id
+        coordinator.perform(.revealInFinder, on: file)
+        await coordinator.settle()
         XCTAssertEqual(revealed.map { $0.map(\.path) }, [["/tmp/a.pdf"]])
+    }
+
+    func testTogglePinActsOnTheGivenItem() async throws {
+        try await record("eski", 0)
+        try await record("yeni", 1)
+        await loadModel()
+        let coordinator = makeCoordinator()
+        let eski = try XCTUnwrap(model.flatItems.first { $0.preview == "eski" })
+        coordinator.perform(.togglePin, on: eski)
+        await coordinator.settle()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["eski", "yeni"])
+        XCTAssertEqual(model.flatItems.first?.isPinned, true)
+        XCTAssertEqual(model.selectedItem?.preview, "yeni")
+    }
+
+    func testDeleteOfAnotherRowKeepsTheSelection() async throws {
+        for (index, text) in ["a", "b", "c"].enumerated() { try await record(text, Double(index)) }
+        await loadModel()
+        let coordinator = makeCoordinator()
+        let a = try XCTUnwrap(model.flatItems.first { $0.preview == "a" })
+        coordinator.perform(.delete, on: a)
+        await coordinator.settle()
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["c", "b"])
+        XCTAssertEqual(model.selectedItem?.preview, "c")
     }
 
     func testPasteMovesTheEntryToTheTopForTheNextOpening() async throws {

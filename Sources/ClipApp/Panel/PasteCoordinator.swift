@@ -117,16 +117,31 @@ final class PasteCoordinator {
         }
     }
 
-    func openSelectedLink() {
-        guard let item = model.selectedItem, item.kind == .link, let url = URL(string: item.preview) else { return }
+    /// Carries out a menu action on the given entry, which need not be the selected one.
+    func perform(_ action: ClipAction, on item: ClipSummary) {
+        switch action {
+        case .paste: paste(item, mode: .original)
+        case .pastePlainText: paste(item, mode: .plainText)
+        case .copy: copy(item)
+        case .togglePin: togglePin(item)
+        case .openLink: openLink(item)
+        case .revealInFinder: revealFiles(item)
+        case .delete: delete(item)
+        }
+    }
+
+    private func openLink(_ item: ClipSummary) {
+        guard item.kind == .link, let url = URL(string: item.preview) else { return }
         hidePanel()
         openURL(url)
     }
 
-    func revealSelectedFiles() {
-        guard let detail = model.detail, detail.summary.kind == .file, !detail.fileURLs.isEmpty else { return }
-        hidePanel()
-        revealInFinder(detail.fileURLs)
+    private func revealFiles(_ item: ClipSummary) {
+        pending = Task {
+            guard let detail = try? await store.detail(item.id), !detail.fileURLs.isEmpty else { return }
+            self.hidePanel()
+            self.revealInFinder(detail.fileURLs)
+        }
     }
 
     private func writeToPasteboard(_ item: ClipSummary, mode: PasteMode) async -> Bool {
@@ -145,11 +160,14 @@ final class PasteCoordinator {
         }
     }
 
-    /// Deletes the entry and selects the one below it (or above, for the last row).
+    /// Deletes the entry. When it was the selected one, selects the one below it (or above, for the last row).
     private func delete(_ item: ClipSummary) {
-        let items = model.flatItems
-        let index = items.firstIndex { $0.id == item.id } ?? 0
-        let next = items.indices.contains(index + 1) ? items[index + 1].id : (index > 0 ? items[index - 1].id : nil)
+        var next = model.selectedID
+        if item.id == model.selectedID {
+            let items = model.flatItems
+            let index = items.firstIndex { $0.id == item.id } ?? 0
+            next = items.indices.contains(index + 1) ? items[index + 1].id : (index > 0 ? items[index - 1].id : nil)
+        }
         pending = Task {
             try? await store.delete(item.id)
             model.selectedID = next
