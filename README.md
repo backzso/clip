@@ -6,7 +6,7 @@ Press ⇧⌘V, type a few letters of what you copied, press Return and Clip past
 
 ## Why
 
-macOS remembers only the last thing you copied. Many clipboard managers keep text only, need an account or a subscription, or send your data to a server. Clip keeps images and files too, never leaves your Mac and is free and open source.
+The clipboard history built into recent versions of macOS is basic: it has no pinning and no shortcut of its own. Many clipboard managers keep text only, need an account or a subscription, or send your data to a server. Clip keeps images and files too, never leaves your Mac and is free and open source.
 
 ## Features
 
@@ -34,13 +34,7 @@ macOS remembers only the last thing you copied. Many clipboard managers keep tex
 
 ## Install
 
-Download the DMG from the [releases page](https://github.com/backzso/clip/releases), open it and drag Clip to Applications.
-
-Or install it with Homebrew:
-
-```sh
-brew install backzso/tap/clip
-```
+There is no ready-made download yet. For now, [build Clip from source](#build-from-source). A notarized DMG and a Homebrew cask will follow.
 
 Clip needs macOS 14 Sonoma or later. It is a universal app for Apple silicon and Intel Macs.
 
