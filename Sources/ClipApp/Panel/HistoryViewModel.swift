@@ -20,9 +20,14 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var sections: [ClipGroup] = []
     /// True when the store may hold more matches than the list has loaded.
     @Published private(set) var hasMore = false
+    /// The row the keyboard and the preview follow.
     @Published var selectedID: ClipID? {
         didSet { if selectedID != oldValue { loadDetail() } }
     }
+    /// The entries chosen to be pasted together, in the order they are pasted. Empty when one entry is selected.
+    @Published private(set) var selection: [ClipID] = []
+    /// Where a Shift-arrow selection starts.
+    private var anchorID: ClipID?
     @Published private(set) var detail: ClipDetail?
     /// Changes every time the panel opens, so the view puts the cursor back in the search field.
     @Published private(set) var focusRequest = 0
@@ -54,6 +59,57 @@ final class HistoryViewModel: ObservableObject {
     var selectedItem: ClipSummary? {
         guard let selectedID else { return nil }
         return flatItems.first { $0.id == selectedID }
+    }
+
+    var isMultiSelecting: Bool { selection.count > 1 }
+
+    /// The entries to paste: the chosen ones in their order, or the selected one.
+    var selectedItems: [ClipSummary] {
+        guard isMultiSelecting else { return selectedItem.map { [$0] } ?? [] }
+        return selection.compactMap { id in flatItems.first { $0.id == id } }
+    }
+
+    /// Selects one entry, leaving any selection of several.
+    func select(_ id: ClipID) {
+        selection = []
+        anchorID = id
+        selectedID = id
+    }
+
+    /// Command-click: adds the entry to the entries pasted together, or takes it out. Images can't be
+    /// pasted with others, so they are refused (returns false).
+    @discardableResult
+    func toggleInSelection(_ id: ClipID) -> Bool {
+        guard let item = flatItems.first(where: { $0.id == id }), item.kind != .image else { return false }
+        var ids = isMultiSelecting ? selection : selectedItem.flatMap { $0.kind == .image ? nil : [$0.id] } ?? []
+        if let index = ids.firstIndex(of: id) {
+            ids.remove(at: index)
+            setSelection(ids, cursor: ids.last ?? id)
+        } else {
+            ids.append(id)
+            setSelection(ids, cursor: id)
+        }
+        anchorID = selectedID
+        return true
+    }
+
+    /// Shift-arrow: selects every entry from where the selection started to the next row, in list order.
+    /// Images are skipped.
+    func extendSelection(by delta: Int) {
+        guard let cursor = selectedID, let cursorIndex = flatItems.firstIndex(where: { $0.id == cursor }) else { return }
+        var target = cursorIndex + delta
+        while flatItems.indices.contains(target), flatItems[target].kind == .image { target += delta }
+        guard flatItems.indices.contains(target) else { return }
+        let anchor = anchorID ?? cursor
+        let anchorIndex = flatItems.firstIndex { $0.id == anchor } ?? cursorIndex
+        let range = min(anchorIndex, target)...max(anchorIndex, target)
+        setSelection(flatItems[range].filter { $0.kind != .image }.map(\.id), cursor: flatItems[target].id)
+        anchorID = anchor
+    }
+
+    private func setSelection(_ ids: [ClipID], cursor: ClipID) {
+        selection = ids.count > 1 ? ids : []
+        selectedID = cursor
     }
 
     /// True when nothing is stored at all (as opposed to a search with no matches).
@@ -155,7 +211,7 @@ final class HistoryViewModel: ObservableObject {
         guard !flatItems.isEmpty else { return }
         let current = flatItems.firstIndex { $0.id == selectedID } ?? 0
         let target = min(max(current + delta, 0), flatItems.count - 1)
-        selectedID = flatItems[target].id
+        select(flatItems[target].id)
     }
 
     func cycleKindFilter() {
@@ -168,8 +224,12 @@ final class HistoryViewModel: ObservableObject {
         hasMore = items.count >= limit
         sections = ClipGrouping.group(items, now: Date(), calendar: .current)
             .map { ClipGroup(section: $0.section, items: $0.items) }
+        // A selection of several keeps the entries that are still listed, in order.
+        let remaining = selectFirst ? [] : selection.filter { id in items.contains { $0.id == id } }
+        selection = remaining.count > 1 ? remaining : []
+        if selectFirst { anchorID = nil }
         let keep = !selectFirst && items.contains { $0.id == selectedID }
-        let newSelection = keep ? selectedID : items.first?.id
+        let newSelection = keep ? selectedID : (selection.last ?? remaining.first ?? items.first?.id)
         if newSelection == selectedID {
             loadDetail() // same entry, but its counts or formats may have changed
         } else {

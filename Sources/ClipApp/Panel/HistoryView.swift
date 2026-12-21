@@ -81,8 +81,10 @@ private struct HistoryList: View {
                                 .padding(.top, 10)
                                 .padding(.bottom, 2)
                         case .item(let item):
-                            ItemRow(item: item, isSelected: item.id == model.selectedID,
+                            ItemRow(item: item,
+                                    isSelected: item.id == model.selectedID || model.selection.contains(item.id),
                                     isHovered: item.id == model.hoveredID,
+                                    order: model.isMultiSelecting ? model.selection.firstIndex(of: item.id).map { $0 + 1 } : nil,
                                     onTogglePin: { onAction(.togglePin, item) })
                                 .onHover { model.setHovered(item.id, $0) }
                                 .onTapGesture { click(item) }
@@ -127,14 +129,20 @@ private struct HistoryList: View {
     }
 
     /// Selects on the first click right away; a second click within the double-click interval pastes.
+    /// Command-click adds the entry to the ones pasted together.
     private func click(_ item: ClipSummary) {
+        if NSEvent.modifierFlags.contains(.command) {
+            lastClick = nil
+            if !model.toggleInSelection(item.id) { NSSound.beep() }
+            return
+        }
         let now = ProcessInfo.processInfo.systemUptime
         if let lastClick, lastClick.id == item.id, now - lastClick.time < NSEvent.doubleClickInterval {
             self.lastClick = nil
             onActivate(item)
         } else {
             lastClick = (item.id, now)
-            model.selectedID = item.id
+            model.select(item.id)
         }
     }
 }

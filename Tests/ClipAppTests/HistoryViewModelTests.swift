@@ -217,4 +217,88 @@ final class HistoryViewModelTests: XCTestCase {
         await model.hoverTask?.value
         XCTAssertEqual(model.transforms(for: json), [.formatJSON, .encodeBase64, .encodeURL])
     }
+
+    private func recordImage(width: Int, _ offset: Double) async throws -> ClipID {
+        try await store.record(ImageFixtures.imageClip(width: width), source: .unknown,
+                               at: Date(timeIntervalSince1970: 1_800_000_000 + offset))
+    }
+
+    private func loadedModel() async -> HistoryViewModel {
+        let model = HistoryViewModel(store: store)
+        model.reload()
+        await model.settle()
+        return model
+    }
+
+    func testCommandClickBuildsAnOrderedSelection() async throws {
+        let a = try await record("a", 0)
+        let b = try await record("b", 1)
+        let c = try await record("c", 2)
+        let model = await loadedModel()
+        XCTAssertTrue(model.toggleInSelection(a))
+        XCTAssertTrue(model.toggleInSelection(b))
+        XCTAssertEqual(model.selection, [c, a, b])
+        XCTAssertEqual(model.selectedID, b)
+        XCTAssertTrue(model.toggleInSelection(a))
+        XCTAssertEqual(model.selection, [c, b])
+        XCTAssertEqual(model.selectedItems.map(\.preview), ["c", "b"])
+    }
+
+    func testImagesStayOutOfMultiSelection() async throws {
+        let text = try await record("metin", 0)
+        let image = try await recordImage(width: 4, 1)
+        let model = await loadedModel()
+        XCTAssertEqual(model.selectedID, image)
+        XCTAssertFalse(model.toggleInSelection(image))
+        XCTAssertTrue(model.toggleInSelection(text))
+        XCTAssertEqual(model.selection, [])
+        XCTAssertEqual(model.selectedID, text)
+    }
+
+    func testShiftArrowExtendsInListOrder() async throws {
+        for (index, text) in ["a", "b", "c", "d"].enumerated() { try await record(text, Double(index)) }
+        let model = await loadedModel()
+        model.moveSelection(by: 2)
+        model.extendSelection(by: -1)
+        model.extendSelection(by: -1)
+        XCTAssertEqual(model.selectedItems.map(\.preview), ["d", "c", "b"])
+        model.extendSelection(by: 1)
+        XCTAssertEqual(model.selectedItems.map(\.preview), ["c", "b"])
+    }
+
+    func testPlainMoveAndClickCollapseTheSelection() async throws {
+        let a = try await record("a", 0)
+        try await record("b", 1)
+        let c = try await record("c", 2)
+        let model = await loadedModel()
+        model.extendSelection(by: 1)
+        XCTAssertEqual(model.selectedItems.count, 2)
+        model.moveSelection(by: 1)
+        XCTAssertEqual(model.selection, [])
+        XCTAssertEqual(model.selectedID, a)
+        model.toggleInSelection(c)
+        XCTAssertEqual(model.selection, [a, c])
+        model.select(a)
+        XCTAssertEqual(model.selection, [])
+        XCTAssertEqual(model.selectedItems.map(\.preview), ["a"])
+    }
+
+    func testReloadKeepsTheRemainingSelectionInOrder() async throws {
+        let a = try await record("a", 0)
+        let b = try await record("b", 1)
+        let c = try await record("c", 2)
+        let model = await loadedModel()
+        model.toggleInSelection(a)
+        model.toggleInSelection(b)
+        XCTAssertEqual(model.selection, [c, a, b])
+        try await store.delete(a)
+        model.reload()
+        await model.settle()
+        XCTAssertEqual(model.selection, [c, b])
+        try await store.delete(c)
+        model.reload()
+        await model.settle()
+        XCTAssertEqual(model.selection, [])
+        XCTAssertEqual(model.selectedID, b)
+    }
 }

@@ -136,6 +136,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .moveSelection(let delta):
             model.moveSelection(by: delta)
             return true
+        case .extendSelection(let delta):
+            model.extendSelection(by: delta)
+            return true
         case .cycleKindFilter:
             model.cycleKindFilter()
             return true

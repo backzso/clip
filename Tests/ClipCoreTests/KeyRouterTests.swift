@@ -25,7 +25,7 @@ final class KeyRouterTests: XCTestCase {
             (125, [], nil, .moveSelection(1), #line),
             (126, arrowFlags, nil, .moveSelection(-1), #line),
             (125, arrowFlags, nil, .moveSelection(1), #line),
-            (126, .shift, nil, nil, #line),
+            (126, .shift, nil, .extendSelection(-1), #line),
             (0, [], "a", nil, #line),
             (0, .command, "a", nil, #line),
             (8, .command, "c", nil, #line),
@@ -40,5 +40,11 @@ final class KeyRouterTests: XCTestCase {
     func testLettersMatchByCharacterNotPosition() {
         // On a Turkish F keyboard the key labelled P is not at QWERTY's P position (35).
         XCTAssertEqual(KeyRouter.command(keyCode: 17, modifiers: .command, characters: "p"), .togglePin)
+    }
+
+    func testShiftArrowsExtendTheSelection() {
+        XCTAssertEqual(KeyRouter.command(keyCode: 126, modifiers: [.shift, .numericPad, .function], characters: nil),
+                       .extendSelection(-1))
+        XCTAssertEqual(KeyRouter.command(keyCode: 125, modifiers: .shift, characters: nil), .extendSelection(1))
     }
 }

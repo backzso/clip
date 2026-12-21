@@ -3,6 +3,8 @@ import AppKit
 /// What a key press in the history panel does.
 public enum PanelCommand: Equatable, Sendable {
     case moveSelection(Int)
+    /// Adds the next row up or down to a selection of several entries.
+    case extendSelection(Int)
     case paste(PasteMode)
     case copyOnly
     /// Pastes the entry at this position of the visible list (0-based).
@@ -42,10 +44,13 @@ public enum KeyRouter {
             }
         case Key.escape:
             return modifiers.isEmpty ? .escape : nil
-        case Key.up:
-            return modifiers.isEmpty ? .moveSelection(-1) : nil
-        case Key.down:
-            return modifiers.isEmpty ? .moveSelection(1) : nil
+        case Key.up, Key.down:
+            let step = keyCode == Key.up ? -1 : 1
+            switch modifiers {
+            case []: return .moveSelection(step)
+            case .shift: return .extendSelection(step)
+            default: return nil
+            }
         case Key.delete:
             return modifiers == .command ? .delete : nil
         default:

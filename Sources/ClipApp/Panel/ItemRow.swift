@@ -5,6 +5,8 @@ struct ItemRow: View {
     let item: ClipSummary
     let isSelected: Bool
     var isHovered = false
+    /// The entry's place among the entries pasted together.
+    var order: Int?
     var onTogglePin: () -> Void = {}
     @Environment(\.theme) private var theme
 
@@ -19,6 +21,9 @@ struct ItemRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
+            if let order {
+                OrderBadge(number: order, color: theme.accent)
+            }
             if isHovered || item.isPinned {
                 PinButton(isPinned: item.isPinned, color: theme.secondary.color, action: onTogglePin)
             }
@@ -63,5 +68,21 @@ private struct PinButton: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+/// The place of an entry among the entries pasted together.
+private struct OrderBadge: View {
+    let number: Int
+    let color: ThemeColor
+
+    var body: some View {
+        // Dark text on a light accent, white text on a dark one.
+        let text: Color = (color.rgb?.luminance ?? 0) > 0.4 ? .black : .white
+        Text("\(number)")
+            .font(.system(size: 10, weight: .bold).monospacedDigit())
+            .foregroundStyle(text)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(Capsule().fill(color.color))
     }
 }
