@@ -69,7 +69,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.handle(command) ?? false
         }
 
-        recognition = RecognitionQueue(store: environment.store)
+        // Vision runs in a helper process, so its memory is given back after each image.
+        recognition = RecognitionQueue(store: environment.store,
+                                       recognizer: ProcessTextRecognizer.clipHelper() ?? VisionTextRecognizer())
         recognition.onRecognized = { [weak self] in self?.refreshList() }
         environment.capture.onStored = { [weak self] in
             self?.refreshList()

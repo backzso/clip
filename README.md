@@ -13,7 +13,11 @@ macOS remembers only the last thing you copied. Many clipboard managers keep tex
 - Text, images, files and links, each with a preview
 - Search as you type, ignoring case and accents: "sifre" finds "Şifre"
 - Filter by kind: text, images, files or links
-- Pin the entries you use often; pinned entries stay at the top
+- Pin the entries you use often; pinned entries stay at the top. Right-click a row for every action, or click the pin at its edge
+- Finds images by the text in them: Clip reads it on your Mac with Apple's Vision, in a short-lived helper so the app stays small
+- Paste several entries at once: select them with ⌘-click or ⇧↑ ⇧↓ and they are pasted in order, one per line (files are pasted as files)
+- Developer actions: format or minify JSON, decode or encode Base64 and URLs, turn a Unix time into a date
+- Five themes (System, Full Dark, Cyberpunk, Green Rain and Aubergine) and a background opacity setting
 - Paste the original with its formatting or paste plain text
 - Works with any keyboard layout, including Turkish F and Dvorak
 - You choose how long history is kept (1 day to 1 year) and how many entries (500 to 10,000)
@@ -52,6 +56,7 @@ Without the permission Clip still works: choosing an entry copies it and you pre
 | --- | --- |
 | ⇧⌘V | Open or close the history (you can change it in Settings) |
 | ↑ ↓ | Move the selection |
+| ⇧↑ ⇧↓ or ⌘-click | Select several entries to paste together |
 | Return or double-click | Paste |
 | ⇧Return | Paste as plain text |
 | ⌘Return | Copy without pasting |
