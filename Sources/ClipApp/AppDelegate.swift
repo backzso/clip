@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PanelController!
     private var model: HistoryViewModel!
     private var appearance: PanelAppearance!
+    private var recognition: RecognitionQueue!
     private var coordinator: PasteCoordinator!
     private var settings: SettingsWindowController!
     private var onboarding: OnboardingWindowController!
@@ -67,7 +68,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.handle(command) ?? false
         }
 
-        environment.capture.onStored = { [weak self] in self?.refreshList() }
+        recognition = RecognitionQueue(store: environment.store)
+        recognition.onRecognized = { [weak self] in self?.refreshList() }
+        environment.capture.onStored = { [weak self] in
+            self?.refreshList()
+            self?.recognition.wake()
+        }
         environment.onHistoryChanged = { [weak self] in self?.refreshList() }
         environment.onChange = { [weak self] old, new in
             self?.preferencesChanged(from: old, to: new)
@@ -87,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.applyRetention() }
         }
         registerHotKey()
+        recognition.wake()
         // Load the list and order the panel in once, invisibly, so the first opening is quick too.
         model.reload()
         Task { [weak self] in
@@ -100,6 +107,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         #if DEBUG
         DemoSeeder.seedIfRequested(into: environment.store)
+        DemoSeeder.seedImageIfRequested(into: environment.store) { [weak self] in
+            self?.refreshList()
+            self?.recognition.wake()
+        }
         if let token = DebugHooks.launchToken() {
             debugHooks = DebugHooks(token: token, panel: panel, model: model, settings: settings,
                                     perform: { [weak self] in _ = self?.handle($0) })
@@ -151,7 +162,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let item = model.selectedItem else { return }
         let menu = ActionsMenu.make(
             for: item,
-            actions: ClipAction.actions(for: item, transforms: model.transforms(for: item.id)),
+            actions: ClipAction.actions(for: item, transforms: model.transforms(for: item.id),
+                                        hasRecognizedText: model.loadedDetail(for: item.id)?.recognizedText != nil),
             targetAppName: model.targetAppName,
             perform: { [weak self] action in self?.coordinator.perform(action, on: item) }
         )

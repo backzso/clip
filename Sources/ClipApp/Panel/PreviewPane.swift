@@ -38,9 +38,15 @@ struct PreviewPane: View {
                         .padding(16)
                 }
             case .image:
-                if let url = detail.imageFileURL {
-                    ImagePreview(url: url)
-                        .padding(16)
+                VStack(spacing: 0) {
+                    if let url = detail.imageFileURL {
+                        ImagePreview(url: url)
+                            .padding(16)
+                    }
+                    if let recognized = detail.recognizedText {
+                        ThemeDivider()
+                        RecognizedText(text: recognized)
+                    }
                 }
             case .file:
                 FileList(urls: detail.fileURLs)
@@ -59,6 +65,30 @@ struct PreviewPane: View {
             let count = detail.remainingCharacters.formatted()
             return text + "\n\n" + String(localized: "… \(count) more characters")
         }
+    }
+}
+
+/// The text read from an image, under the picture.
+private struct RecognizedText: View {
+    let text: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(String(localized: "Text in Image"))
+                .font(theme.fonts.heading.font())
+                .foregroundStyle(theme.section.color)
+            ScrollView {
+                Text(text)
+                    .font(theme.fonts.preview.font())
+                    .foregroundStyle(theme.previewText.color)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxHeight: 120)
     }
 }
 

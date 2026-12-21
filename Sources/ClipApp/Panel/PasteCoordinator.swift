@@ -98,6 +98,18 @@ final class PasteCoordinator {
         }
     }
 
+    /// Copies the text read from an image entry, as plain text. It is not stored as a new entry.
+    func copyRecognizedText(_ item: ClipSummary) {
+        pending = Task {
+            guard let text = try? await self.store.detail(item.id)?.recognizedText else { return }
+            self.pasteboard.clearContents()
+            self.pasteboard.setString(text, forType: .string)
+            self.ignoreCurrentChange()
+            self.hidePanel()
+            self.toast(String(localized: "Copied"))
+        }
+    }
+
     /// Pastes the entry's text converted, as plain text. The result is not stored as a new entry.
     func pasteTransformed(_ item: ClipSummary, _ transform: TextTransform) {
         pending = Task {
@@ -149,6 +161,7 @@ final class PasteCoordinator {
         case .paste: paste(item, mode: .original)
         case .pastePlainText: paste(item, mode: .plainText)
         case .copy: copy(item)
+        case .copyRecognizedText: copyRecognizedText(item)
         case .togglePin: togglePin(item)
         case .openLink: openLink(item)
         case .revealInFinder: revealFiles(item)

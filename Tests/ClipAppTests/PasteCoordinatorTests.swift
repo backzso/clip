@@ -263,4 +263,18 @@ final class PasteCoordinatorTests: XCTestCase {
         let count = try await store.count()
         XCTAssertEqual(count, 1)
     }
+
+    func testCopyRecognizedTextWritesItAsPlainText() async throws {
+        let id = try await store.record(ImageFixtures.imageClip(width: 6), source: .unknown, at: Date())
+        try await store.setRecognizedText("Fatura 1.250 TL", for: id)
+        await loadModel()
+        let coordinator = makeCoordinator()
+        coordinator.perform(.copyRecognizedText, on: model.flatItems[0])
+        await coordinator.settle()
+        XCTAssertEqual(pasteboard.string(forType: .string), "Fatura 1.250 TL")
+        XCTAssertEqual(ignoredWhilePasteboardHeld, ["Fatura 1.250 TL"])
+        XCTAssertEqual(hidden, 1)
+        XCTAssertEqual(posted, 0)
+        XCTAssertEqual(toasts, ["Copied"])
+    }
 }

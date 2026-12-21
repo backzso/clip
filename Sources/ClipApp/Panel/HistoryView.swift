@@ -88,7 +88,9 @@ private struct HistoryList: View {
                                 .onTapGesture { click(item) }
                                 .contextMenu {
                                     RowActionsMenu(item: item,
-                                                   actions: ClipAction.actions(for: item, transforms: model.transforms(for: item.id)),
+                                                   actions: ClipAction.actions(
+                                                       for: item, transforms: model.transforms(for: item.id),
+                                                       hasRecognizedText: model.loadedDetail(for: item.id)?.recognizedText != nil),
                                                    targetAppName: model.targetAppName) { onAction($0, item) }
                                 }
                         }

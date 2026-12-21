@@ -118,6 +118,13 @@ final class HistoryViewModel: ObservableObject {
         loadHoverDetail()
     }
 
+    /// The details of an entry, when they are loaded: the selected one's or the one under the pointer.
+    func loadedDetail(for id: ClipID) -> ClipDetail? {
+        if detail?.summary.id == id { return detail }
+        if hoverDetail?.summary.id == id { return hoverDetail }
+        return nil
+    }
+
     /// The transforms that apply to an entry whose details are loaded (the selected one or the one under
     /// the pointer); none for other entries.
     func transforms(for id: ClipID) -> [TextTransform] {

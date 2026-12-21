@@ -28,4 +28,11 @@ final class ClipActionTests: XCTestCase {
         XCTAssertEqual(ClipAction.actions(for: entry(.image), transforms: [.encodeBase64]),
                        [[.paste, .copy], [.togglePin], [.delete]])
     }
+
+    func testImageWithTextOffersCopyText() {
+        XCTAssertEqual(ClipAction.actions(for: entry(.image), hasRecognizedText: true),
+                       [[.paste, .copy, .copyRecognizedText], [.togglePin], [.delete]])
+        XCTAssertEqual(ClipAction.actions(for: entry(.text), hasRecognizedText: true),
+                       [[.paste, .pastePlainText, .copy], [.togglePin], [.delete]])
+    }
 }

@@ -111,3 +111,7 @@
 "Encode URL" = "URL Kodla";
 "Unix Time to Date" = "Unix Zamanını Tarihe Çevir";
 "Date" = "Tarih";
+
+/* Text in images */
+"Copy Text" = "Yazıyı Kopyala";
+"Text in Image" = "Görseldeki Yazı";

@@ -111,3 +111,7 @@
 "Encode URL" = "Encode URL";
 "Unix Time to Date" = "Unix Time to Date";
 "Date" = "Date";
+
+/* Text in images */
+"Copy Text" = "Copy Text";
+"Text in Image" = "Text in Image";

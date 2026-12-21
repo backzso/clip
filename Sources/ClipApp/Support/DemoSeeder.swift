@@ -1,6 +1,6 @@
 #if DEBUG
+import AppKit
 import ClipCore
-import Foundation
 
 /// Fills a store with sample entries for performance checks: launch with --seed-demo-items N
 /// (and -storePath <dir> to keep them out of the real history).
@@ -27,6 +27,31 @@ enum DemoSeeder {
             }
             try? await store.record(contentsOf: clips)
             PerfLog.measure("seed.done", since: start)
+        }
+    }
+
+    /// With --seed-demo-image, adds one picture with text in it, for checking text recognition.
+    static func seedImageIfRequested(into store: ClipStore, then done: @escaping @MainActor () -> Void) {
+        guard ProcessInfo.processInfo.arguments.contains("--seed-demo-image") else { return }
+        let image = NSImage(size: NSSize(width: 640, height: 200), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            ("Fatura Toplamı 1.250 TL\nKargo takip: TR4821" as NSString).draw(
+                at: NSPoint(x: 24, y: 50),
+                withAttributes: [.font: NSFont.systemFont(ofSize: 40), .foregroundColor: NSColor.black]
+            )
+            return true
+        }
+        guard let tiff = image.tiffRepresentation,
+              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
+              let clip = Classifier.classify(PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
+                  PasteboardRepresentation(type: PasteboardTypes.png, data: png),
+              ])]))
+        else { return }
+        Task {
+            _ = try? await store.record(clip, source: ClipSource(bundleIdentifier: "com.apple.Preview", name: "Preview"),
+                                        at: Date())
+            await done()
         }
     }
 }

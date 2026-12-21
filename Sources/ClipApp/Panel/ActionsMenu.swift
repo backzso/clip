@@ -9,6 +9,7 @@ extension ClipAction {
         case .paste: targetAppName.map { String(localized: "Paste to \($0)") } ?? String(localized: "Paste")
         case .pastePlainText: String(localized: "Paste as Plain Text")
         case .copy: String(localized: "Copy")
+        case .copyRecognizedText: String(localized: "Copy Text")
         case .togglePin: item.isPinned ? String(localized: "Unpin") : String(localized: "Pin")
         case .openLink: String(localized: "Open Link")
         case .revealInFinder: String(localized: "Show in Finder")
@@ -25,7 +26,7 @@ extension ClipAction {
         case .copy: ("\r", .command)
         case .togglePin: ("p", .command)
         case .delete: ("\u{8}", .command)
-        case .openLink, .revealInFinder, .transform: nil
+        case .openLink, .revealInFinder, .transform, .copyRecognizedText: nil
         }
     }
 }
