@@ -9,6 +9,8 @@ struct HistoryView: View {
     var onShowActions: () -> Void = {}
     /// A menu action picked for a row with a right click.
     var onAction: (ClipAction, ClipSummary) -> Void = { _, _ in }
+    /// The footer's paste button: pastes the selected entry, or the entries selected together.
+    var onPasteSelected: () -> Void = {}
     @FocusState private var searchFocused: Bool
     @Environment(\.theme) private var theme
 
@@ -20,13 +22,18 @@ struct HistoryView: View {
                 HistoryList(model: model, onActivate: onActivate, onAction: onAction)
                     .frame(width: 312)
                 ThemeDivider(vertical: true)
-                PreviewPane(detail: model.detail)
+                if model.isMultiSelecting {
+                    SelectionPreview(items: model.selectedItems)
+                } else {
+                    PreviewPane(detail: model.detail)
+                }
             }
             ThemeDivider()
             FooterBar(
                 targetAppName: model.targetAppName,
                 canPaste: model.selectedItem != nil,
-                onPaste: { if let item = model.selectedItem { onActivate(item) } },
+                count: model.isMultiSelecting ? model.selection.count : 1,
+                onPaste: onPasteSelected,
                 onShowActions: onShowActions
             )
         }
@@ -174,5 +181,27 @@ struct ThemeDivider: View {
         Rectangle()
             .fill(theme.divider.color)
             .frame(width: vertical ? 1 : nil, height: vertical ? nil : 1)
+    }
+}
+
+/// What is pasted when several entries are selected: how many, and their lines in order.
+private struct SelectionPreview: View {
+    let items: [ClipSummary]
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "\(items.count) items selected"))
+                .font(theme.fonts.heading.font(size: 12))
+                .foregroundStyle(theme.section.color)
+            ScrollView {
+                Text(items.map(\.displayTitle).joined(separator: "\n"))
+                    .font(theme.fonts.preview.font())
+                    .foregroundStyle(theme.previewText.color)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

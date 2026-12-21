@@ -4,6 +4,8 @@ import SwiftUI
 struct FooterBar: View {
     let targetAppName: String?
     let canPaste: Bool
+    /// How many entries the paste button pastes.
+    var count = 1
     var onPaste: () -> Void
     var onShowActions: () -> Void
     @Environment(\.theme) private var theme
@@ -44,6 +46,12 @@ struct FooterBar: View {
     }
 
     private var pasteTitle: String {
+        if count > 1 {
+            if let targetAppName {
+                return String(localized: "Paste \(count) items to \(targetAppName)")
+            }
+            return String(localized: "Paste \(count) items")
+        }
         if let targetAppName {
             return String(localized: "Paste to \(targetAppName)")
         }

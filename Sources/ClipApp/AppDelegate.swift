@@ -53,7 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model: model,
             onActivate: { [weak self] item in self?.coordinator.paste(item, mode: .original) },
             onShowActions: { [weak self] in self?.showActions() },
-            onAction: { [weak self] action, item in self?.coordinator.perform(action, on: item) }
+            onAction: { [weak self] action, item in self?.coordinator.perform(action, on: item) },
+            onPasteSelected: { [weak self] in _ = self?.handle(.paste(.original)) }
         )))
         panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
         coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)

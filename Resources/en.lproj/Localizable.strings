@@ -115,3 +115,8 @@
 /* Text in images */
 "Copy Text" = "Copy Text";
 "Text in Image" = "Text in Image";
+
+/* Several entries */
+"Paste %lld items to %@" = "Paste %1$lld items to %2$@";
+"Paste %lld items" = "Paste %lld items";
+"%lld items selected" = "%lld items selected";

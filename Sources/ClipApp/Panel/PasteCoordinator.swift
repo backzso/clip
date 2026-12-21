@@ -71,10 +71,18 @@ final class PasteCoordinator {
     func handle(_ command: PanelCommand) -> Bool {
         switch command {
         case .paste(let mode):
-            if let item = model.selectedItem { paste(item, mode: mode) }
+            if model.isMultiSelecting {
+                pasteSelection(model.selectedItems)
+            } else if let item = model.selectedItem {
+                paste(item, mode: mode)
+            }
             return true
         case .copyOnly:
-            if let item = model.selectedItem { copy(item) }
+            if model.isMultiSelecting {
+                copySelection(model.selectedItems)
+            } else if let item = model.selectedItem {
+                copy(item)
+            }
             return true
         case .pasteIndex(let index):
             if model.flatItems.indices.contains(index) { paste(model.flatItems[index], mode: .original) }
@@ -94,8 +102,46 @@ final class PasteCoordinator {
     func paste(_ item: ClipSummary, mode: PasteMode) {
         pending = Task {
             guard await self.writeToPasteboard(item, mode: mode) else { return }
-            await self.deliver(item)
+            await self.deliver([item])
         }
+    }
+
+    /// Pastes several entries at once: their texts joined with line breaks or, when all are files, every file.
+    func pasteSelection(_ items: [ClipSummary]) {
+        pending = Task {
+            guard await self.writeSelection(items) else { return }
+            await self.deliver(items)
+        }
+    }
+
+    /// Copies several entries at once, as they would be pasted.
+    func copySelection(_ items: [ClipSummary]) {
+        pending = Task {
+            guard await self.writeSelection(items) else { return }
+            self.hidePanel()
+            self.toast(String(localized: "Copied"))
+            for item in items { try? await self.store.markUsed(item.id, at: Date()) }
+            self.model.reload(selectFirst: true)
+        }
+    }
+
+    private func writeSelection(_ items: [ClipSummary]) async -> Bool {
+        var texts: [String] = []
+        var files: [URL] = []
+        for item in items {
+            guard let representations = try? await store.representations(item.id) else { continue }
+            if item.kind == .file, let detail = try? await store.detail(item.id) { files += detail.fileURLs }
+            if let text = PasteboardWriter.plainText(of: representations, kind: item.kind) { texts.append(text) }
+        }
+        if !files.isEmpty, items.allSatisfy({ $0.kind == .file }) {
+            PasteboardWriter.writeFiles(files, to: pasteboard)
+        } else if !texts.isEmpty {
+            PasteboardWriter.writeJoined(texts, to: pasteboard)
+        } else {
+            return false
+        }
+        ignoreCurrentChange()
+        return true
     }
 
     /// Copies the text read from an image entry, as plain text. It is not stored as a new entry.
@@ -117,13 +163,13 @@ final class PasteCoordinator {
             self.pasteboard.clearContents()
             self.pasteboard.setString(result, forType: .string)
             self.ignoreCurrentChange()
-            await self.deliver(item)
+            await self.deliver([item])
         }
     }
 
     /// After the pasteboard holds what is pasted: closes the panel, sends Command-V (or shows how to paste)
     /// and moves the entry to the top for the next opening.
-    private func deliver(_ item: ClipSummary) async {
+    private func deliver(_ items: [ClipSummary]) async {
         hidePanel()
         if preferences().autoPaste && isTrusted() {
             try? await Task.sleep(for: .seconds(ClipLimits.pasteDelay))
@@ -131,7 +177,8 @@ final class PasteCoordinator {
         } else {
             toast(String(localized: "Copied. Press ⌘V to paste."))
         }
-        try? await store.markUsed(item.id, at: Date())
+        // In the order they were pasted, so the last one comes first next time.
+        for item in items { try? await store.markUsed(item.id, at: Date()) }
         model.reload(selectFirst: true)
     }
 

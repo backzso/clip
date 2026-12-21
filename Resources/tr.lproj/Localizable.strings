@@ -115,3 +115,8 @@
 /* Text in images */
 "Copy Text" = "Yazıyı Kopyala";
 "Text in Image" = "Görseldeki Yazı";
+
+/* Several entries */
+"Paste %lld items to %@" = "%1$lld öğeyi %2$@ içine yapıştır";
+"Paste %lld items" = "%lld öğeyi yapıştır";
+"%lld items selected" = "%lld öğe seçildi";

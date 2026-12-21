@@ -83,4 +83,13 @@ final class PasteboardWriterTests: XCTestCase {
         PasteboardWriter.write(items, kind: .file, mode: .original, to: pasteboard)
         XCTAssertEqual(try readBack().fileURLs.map(\.path), ["/tmp/a.pdf", "/tmp/b.png"])
     }
+
+    func testWritesJoinedTextAndSeveralFiles() {
+        PasteboardWriter.writeJoined(["bir", "iki"], to: pasteboard)
+        XCTAssertEqual(pasteboard.string(forType: .string), "bir\niki")
+        PasteboardWriter.writeFiles([URL(fileURLWithPath: "/tmp/a.pdf"), URL(fileURLWithPath: "/tmp/b.txt")], to: pasteboard)
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        XCTAssertEqual(urls?.map(\.path), ["/tmp/a.pdf", "/tmp/b.txt"])
+        XCTAssertNotEqual(pasteboard.string(forType: .string), "bir\niki")
+    }
 }

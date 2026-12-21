@@ -277,4 +277,64 @@ final class PasteCoordinatorTests: XCTestCase {
         XCTAssertEqual(posted, 0)
         XCTAssertEqual(toasts, ["Copied"])
     }
+
+    @discardableResult
+    private func recordFile(_ path: String, _ offset: Double) async throws -> ClipID {
+        let clip = Classifier.classify(PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
+            PasteboardRepresentation(type: "public.file-url", data: Data(URL(fileURLWithPath: path).absoluteString.utf8)),
+        ])]))!
+        return try await store.record(clip, source: .unknown, at: Date(timeIntervalSince1970: 1_800_000_000 + offset))
+    }
+
+    func testPasteSelectionJoinsTheEntriesInOrder() async throws {
+        let bir = try await record("bir", 0)
+        try await record("iki", 1)
+        await loadModel()
+        model.toggleInSelection(bir)
+        let coordinator = makeCoordinator()
+        XCTAssertTrue(coordinator.handle(.paste(.original)))
+        await coordinator.settle()
+        XCTAssertEqual(pasteboard.string(forType: .string), "iki\nbir")
+        XCTAssertEqual(ignoredWhilePasteboardHeld, ["iki\nbir"])
+        XCTAssertEqual(posted, 1)
+        await model.settle()
+        XCTAssertEqual(model.flatItems.map(\.preview), ["bir", "iki"])
+        XCTAssertEqual(model.selection, [])
+    }
+
+    func testPasteSelectionOfFilesPastesEveryFile() async throws {
+        let first = try await recordFile("/tmp/a.pdf", 0)
+        try await recordFile("/tmp/b.txt", 1)
+        await loadModel()
+        model.toggleInSelection(first)
+        let coordinator = makeCoordinator()
+        _ = coordinator.handle(.paste(.original))
+        await coordinator.settle()
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        XCTAssertEqual(urls?.map(\.path), ["/tmp/b.txt", "/tmp/a.pdf"])
+    }
+
+    func testMixedSelectionJoinsFilePathsIntoTheText() async throws {
+        let file = try await recordFile("/tmp/a.pdf", 0)
+        try await record("not", 1)
+        await loadModel()
+        model.toggleInSelection(file)
+        let coordinator = makeCoordinator()
+        _ = coordinator.handle(.paste(.plainText))
+        await coordinator.settle()
+        XCTAssertEqual(pasteboard.string(forType: .string), "not\n/tmp/a.pdf")
+    }
+
+    func testCopySelectionDoesNotPaste() async throws {
+        let bir = try await record("bir", 0)
+        try await record("iki", 1)
+        await loadModel()
+        model.toggleInSelection(bir)
+        let coordinator = makeCoordinator()
+        _ = coordinator.handle(.copyOnly)
+        await coordinator.settle()
+        XCTAssertEqual(pasteboard.string(forType: .string), "iki\nbir")
+        XCTAssertEqual(posted, 0)
+        XCTAssertEqual(toasts, ["Copied"])
+    }
 }

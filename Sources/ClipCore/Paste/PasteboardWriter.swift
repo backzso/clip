@@ -34,7 +34,20 @@ public enum PasteboardWriter {
         pasteboard.writeObjects(objects)
     }
 
-    private static func plainText(of items: [PasteboardSnapshotItem], kind: ClipKind) -> String? {
+    /// Several entries pasted together: their plain texts, one after another on separate lines.
+    public static func writeJoined(_ texts: [String], to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.setString(texts.joined(separator: "\n"), forType: .string)
+    }
+
+    /// Several files pasted together, as Finder copies them.
+    public static func writeFiles(_ urls: [URL], to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls.map { $0 as NSURL })
+    }
+
+    /// The entry as plain text: its text, or the paths of its files one per line.
+    public static func plainText(of items: [PasteboardSnapshotItem], kind: ClipKind) -> String? {
         let snapshot = PasteboardSnapshot(items: items)
         if kind == .file {
             return snapshot.fileURLs.map(\.path).joined(separator: "\n")
