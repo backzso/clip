@@ -38,13 +38,17 @@ public struct ClipDetail: Equatable, Sendable {
     public let remainingCharacters: Int
     public let fileURLs: [URL]
     public let imageFileURL: URL?
+    /// The text read from an image entry; nil until it is read, or when the image has none.
+    public let recognizedText: String?
 
-    public init(summary: ClipSummary, text: String?, remainingCharacters: Int, fileURLs: [URL], imageFileURL: URL?) {
+    public init(summary: ClipSummary, text: String?, remainingCharacters: Int, fileURLs: [URL], imageFileURL: URL?,
+                recognizedText: String? = nil) {
         self.summary = summary
         self.text = text
         self.remainingCharacters = remainingCharacters
         self.fileURLs = fileURLs
         self.imageFileURL = imageFileURL
+        self.recognizedText = recognizedText
     }
 }
 
@@ -195,8 +199,9 @@ public actor ClipStore {
                 "SELECT blob_name FROM representations WHERE item_id = ? AND type = ? AND blob_name IS NOT NULL LIMIT 1",
                 [.int(id.rawValue), .text(PasteboardTypes.png)]
             )
+            let recognized = try scalarString("SELECT recognized_text FROM items WHERE id = ?", [.int(id.rawValue)])
             return ClipDetail(summary: summary, text: nil, remainingCharacters: 0,
-                              fileURLs: [], imageFileURL: blob.map { blobs.url(for: $0) })
+                              fileURLs: [], imageFileURL: blob.map { blobs.url(for: $0) }, recognizedText: recognized)
         }
     }
 
@@ -223,6 +228,35 @@ public actor ClipStore {
             items[items.count - 1].append(PasteboardRepresentation(type: statement.string(1) ?? "", data: data))
         }
         return items.map { PasteboardSnapshotItem(representations: $0) }
+    }
+
+    // MARK: Text in images
+
+    /// Images whose text has not been read yet, the most recently used first.
+    public func imagesAwaitingRecognition(limit: Int) throws -> [ClipID] {
+        let statement = try db.prepare("SELECT id FROM items WHERE recognition_done = 0 ORDER BY use_order DESC LIMIT ?")
+        try statement.bind([.int(Int64(limit))])
+        var ids: [ClipID] = []
+        while try statement.step() {
+            ids.append(ClipID(rawValue: statement.int64(0)))
+        }
+        return ids
+    }
+
+    /// Keeps the text read from an image and makes the image findable by it. Empty text only marks
+    /// the image as read. An entry deleted in the meantime is left alone.
+    public func setRecognizedText(_ text: String, for id: ClipID) throws {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            try db.run("UPDATE items SET recognition_done = 1 WHERE id = ?", [.int(id.rawValue)])
+            return
+        }
+        let folded = String(SearchFolding.fold(trimmed).prefix(ClipLimits.searchCharacters))
+        try db.run("""
+            UPDATE items SET recognized_text = ?, recognized_search = ?, recognition_done = 1,
+              search_text = substr(search_text || ' ' || ?, 1, \(ClipLimits.searchCharacters))
+            WHERE id = ?
+            """, [.text(trimmed), .text(folded), .text(folded), .int(id.rawValue)])
     }
 
     public func count() throws -> Int {
@@ -275,7 +309,9 @@ public actor ClipStore {
         if let existing = try scalarInt64("SELECT id FROM items WHERE content_hash = ?", [.text(clip.contentHash)]) {
             id = existing
             try db.run("""
-                UPDATE items SET kind = ?, preview = ?, search_text = ?, char_count = ?, word_count = ?,
+                UPDATE items SET kind = ?, preview = ?,
+                  search_text = substr(? || COALESCE(' ' || recognized_search, ''), 1, \(ClipLimits.searchCharacters)),
+                  char_count = ?, word_count = ?,
                   image_width = ?, image_height = ?, file_count = ?, byte_count = ?,
                   source_bundle_id = ?, source_name = ?, source_is_remote = ?,
                   last_copied_at = ?, copy_count = copy_count + 1, use_order = \(Self.nextUseOrder)
@@ -287,9 +323,9 @@ public actor ClipStore {
             try db.run("""
                 INSERT INTO items(kind, preview, search_text, char_count, word_count, image_width, image_height,
                   file_count, byte_count, source_bundle_id, source_name, source_is_remote,
-                  first_copied_at, last_copied_at, content_hash, use_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \(Self.nextUseOrder))
-                """, values + [time, time, .text(clip.contentHash)])
+                  first_copied_at, last_copied_at, content_hash, recognition_done, use_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \(Self.nextUseOrder))
+                """, values + [time, time, .text(clip.contentHash), .int(clip.kind == .image ? 0 : 1)])
             id = db.lastInsertRowID
         }
         try insertRepresentations(of: clip, itemID: id)

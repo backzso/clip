@@ -25,6 +25,26 @@ final class SchemaMigrationTests: StoreTestCase {
         XCTAssertEqual(first, "en yeni")
     }
 
+    func testOlderDatabaseQueuesOnlyItsImagesForRecognition() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clip-v1-\(UUID().uuidString)")
+        directories.append(directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let db = try SQLiteDatabase(url: directory.appendingPathComponent("clip.sqlite"))
+            try db.execute(Self.versionOneSchema)
+            for (index, kind) in [0, 1].enumerated() {
+                try db.run("""
+                    INSERT INTO items(kind, content_hash, preview, search_text, byte_count, first_copied_at, last_copied_at)
+                    VALUES (?, ?, 'x', '', 1, ?, ?)
+                    """, [.int(Int64(kind)), .text("hash-\(index)"), .double(Double(index)), .double(Double(index))])
+            }
+        }
+
+        let store = try ClipStore(directory: directory)
+        let waiting = try await store.imagesAwaitingRecognition(limit: 10)
+        XCTAssertEqual(waiting, [ClipID(rawValue: 2)])
+    }
+
     /// The schema as version 1 created it.
     static let versionOneSchema = """
         CREATE TABLE items(

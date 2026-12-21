@@ -1,6 +1,6 @@
 /// Database schema, versioned with PRAGMA user_version.
 enum Schema {
-    static let version = 2
+    static let version = 3
 
     static func migrate(_ db: SQLiteDatabase) throws {
         try db.execute("PRAGMA journal_mode = WAL")
@@ -22,6 +22,16 @@ enum Schema {
                       FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY last_copied_at, id) AS position FROM items) AS ranked
                       WHERE items.id = ranked.id;
                     CREATE INDEX items_use_order ON items(use_order);
+                    """)
+            }
+            if current < 3 {
+                // Text read from images, kept with the entry; its folded form is added to what search compares.
+                try db.execute("""
+                    ALTER TABLE items ADD COLUMN recognized_text TEXT;
+                    ALTER TABLE items ADD COLUMN recognized_search TEXT;
+                    ALTER TABLE items ADD COLUMN recognition_done INTEGER NOT NULL DEFAULT 0;
+                    UPDATE items SET recognition_done = 1 WHERE kind != \(ClipKind.image.rawValue);
+                    CREATE INDEX items_recognition_waiting ON items(use_order) WHERE recognition_done = 0;
                     """)
             }
             try db.execute("PRAGMA user_version = \(version)")
