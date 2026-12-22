@@ -161,3 +161,4 @@
 "Set Up…" = "Ayarla…";
 "Allow pasting into %@…" = "%@ içine yapıştırmaya izin ver…";
 "⌘ + click" = "⌘ + tık";
+"To allow every app at once, click Override System Protections instead of Choose Apps. That gives Clip wider access than it needs." = "Bütün uygulamalara birden izin vermek için Choose Apps yerine Override System Protections'a tıklayın. Bu, Clip'e gerekenden geniş yetki verir.";

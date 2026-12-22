@@ -50,7 +50,7 @@ struct SetupGuideView: View {
             }
         }
         .padding(24)
-        .frame(width: 480, height: 430)
+        .frame(width: 480, height: 480)
         .onReceive(timer) { _ in guide.refresh() }
     }
 
@@ -92,6 +92,11 @@ struct SetupGuideView: View {
                         Text(line)
                     }
                 }
+            }
+            if guide.style == .protectionOverride {
+                Text("To allow every app at once, click Override System Protections instead of Choose Apps. That gives Clip wider access than it needs.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             Text("The page is Privacy & Security > \(guide.style.pageName).")
                 .font(.callout)

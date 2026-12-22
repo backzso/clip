@@ -52,7 +52,10 @@ final class PasteCoordinator {
         self.revealInFinder = revealInFinder
     }
 
-    convenience init(environment: AppEnvironment, panel: PanelController, model: HistoryViewModel) {
+    /// `showPermissionGuide` opens Clip's own guide for the app the user pastes into. The system dialog is not
+    /// shown here: the user has just pressed Return, and a second Return would dismiss it unread.
+    convenience init(environment: AppEnvironment, panel: PanelController, model: HistoryViewModel,
+                     showPermissionGuide: @escaping () -> Void) {
         #if CLIP_APP_STORE
         let isTrusted: () -> Bool = { false }
         let postPaste: () -> Void = {}
@@ -67,9 +70,7 @@ final class PasteCoordinator {
             log.info("Paste through the \(route == .session ? "session" : "app's process", privacy: .public)")
             PasteEventPoster.postPaste(route)
         }
-        let requestPermission: () -> Void = { [unowned panel] in
-            AccessibilityPermission.prompt(for: panel.previousApp?.bundleIdentifier)
-        }
+        let requestPermission = showPermissionGuide
         #endif
         self.init(
             store: environment.store,

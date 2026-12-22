@@ -36,7 +36,7 @@ enum Toast {
 
         hideTask?.cancel()
         hideTask = Task {
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(2.5))
             guard !Task.isCancelled else { return }
             window.animator().alphaValue = 0
             try? await Task.sleep(for: .seconds(0.25))

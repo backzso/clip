@@ -58,12 +58,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onCopySelected: { [weak self] in _ = self?.handle(.copyOnly) },
             onAllowPasting: { [weak self] in
                 self?.panel.hide()
-                let app = self?.panel.previousApp
-                self?.onboarding.show(target: app?.localizedName.map { .init(bundleID: app?.bundleIdentifier, name: $0) })
+                self?.showPermissionGuide()
             }
         )))
         panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
-        coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)
+        coordinator = PasteCoordinator(environment: environment, panel: panel, model: model,
+                                       showPermissionGuide: { [weak self] in self?.showPermissionGuide() })
         panel.onWillShow = { [weak self] in
             guard let self else { return }
             self.model.targetAppName = self.panel.previousApp?.localizedName
@@ -188,6 +188,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             perform: { [weak self] action in self?.coordinator.perform(action, on: item) }
         )
         panel.popUpMenu(menu)
+    }
+
+    /// The setup guide for the permission to paste into the app the user was in.
+    private func showPermissionGuide() {
+        let app = panel.previousApp
+        onboarding.show(target: app?.localizedName.map { .init(bundleID: app?.bundleIdentifier, name: $0) })
     }
 
     // MARK: Preferences
