@@ -67,14 +67,22 @@ struct HistoryView: View {
     private var searchBar: some View {
         HStack(spacing: 10) {
             SearchLeadView(lead: theme.searchLead, color: theme.searchIcon.color, font: theme.fonts.search.font())
-            TextField(text: $model.query,
-                      prompt: Text(String(localized: "Type to filter…")).foregroundStyle(theme.placeholder.color)) {
-                EmptyView()
+            ZStack(alignment: .leading) {
+                if model.query.isEmpty {
+                    // Drawn here because the text field dims its own prompt below a readable contrast.
+                    Text("Type to filter…")
+                        .font(theme.fonts.search.font())
+                        .foregroundStyle(theme.placeholder.color)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                TextField("", text: $model.query)
+                    .textFieldStyle(.plain)
+                    .font(theme.fonts.search.font())
+                    .foregroundStyle(theme.text.color)
+                    .focused($searchFocused)
+                    .accessibilityLabel(String(localized: "Type to filter…"))
             }
-                .textFieldStyle(.plain)
-                .font(theme.fonts.search.font())
-                .foregroundStyle(theme.text.color)
-                .focused($searchFocused)
             KindFilterMenu(selection: $model.kindFilter)
         }
         .padding(.horizontal, 16)

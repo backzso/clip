@@ -67,6 +67,7 @@ final class DebugHooks: NSObject {
         case "pin": perform(.togglePin)
         case "delete": perform(.delete)
         case "settings": settings.show()
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
         case "guide": onboarding.show()
         case "guide-target": onboarding.show(target: .init(bundleID: "com.apple.Notes", name: "Notes"))
         case "guide-skip": onboarding.debugGuide?.skip()
