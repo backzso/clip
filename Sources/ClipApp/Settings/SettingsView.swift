@@ -36,7 +36,8 @@ private struct GeneralSettings: View {
     @ObservedObject var environment: AppEnvironment
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError = false
-    @State private var trusted = AccessibilityPermission.isTrusted
+    @State private var trusted = AccessibilityPermission.isTrustedForAllApps
+    @State private var trustedForSome = AccessibilityPermission.isTrustedForAnyApp
     @State private var pasteboardDenied = PasteboardAccess.isDenied
     private let permissionTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -117,8 +118,10 @@ private struct GeneralSettings: View {
                 Toggle(String(localized: "Paste automatically"), isOn: preferenceBinding(environment, \.autoPaste))
                 HStack {
                     Text(trusted
-                         ? String(localized: "Accessibility access is on.")
-                         : String(localized: "Accessibility access is off. Clip copies the item and you press ⌘V."))
+                         ? String(localized: "Clip is allowed to paste.")
+                         : trustedForSome
+                         ? String(localized: "Clip can paste into the apps you allowed. In others it copies the item.")
+                         : String(localized: "Clip isn't allowed to paste yet. It copies the item and you press ⌘V."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -144,7 +147,8 @@ private struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .onReceive(permissionTimer) { _ in
-            trusted = AccessibilityPermission.isTrusted
+            trusted = AccessibilityPermission.isTrustedForAllApps
+            trustedForSome = AccessibilityPermission.isTrustedForAnyApp
             pasteboardDenied = PasteboardAccess.isDenied
             launchAtLogin = LaunchAtLogin.isEnabled
         }

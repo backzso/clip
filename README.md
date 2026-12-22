@@ -38,9 +38,11 @@ There is no ready-made download yet. For now, [build Clip from source](#build-fr
 
 Clip needs macOS 14 Sonoma or later. It is a universal app for Apple silicon and Intel Macs.
 
-## Why Clip asks for Accessibility
+## Why Clip asks for permission to control apps
 
-To paste into the app you were using, Clip presses ⌘V for you. macOS allows that only for apps you turn on in System Settings > Privacy & Security > Accessibility, so Clip asks once when you first open it.
+To paste into the app you were using, Clip presses ⌘V for you. macOS allows that only with your permission, which it lists in System Settings > Privacy & Security under a name that depends on the version: Accessibility up to macOS 26, Device Control and Data Access in 27.0 to 27.2 and System & App Protection Override since 27.3.
+
+macOS 27.3 warns that such an app can control your Mac. Clip uses the permission only to press ⌘V. You can click Choose Apps and allow only the apps you paste into: Clip then asks about each new app the first time you paste there.
 
 Without the permission Clip still works: choosing an entry copies it and you press ⌘V yourself. You can also turn automatic pasting off in Settings.
 
@@ -64,7 +66,7 @@ Without the permission Clip still works: choosing an entry copies it and you pre
 
 ## Build from source
 
-Clip is a Swift package with no dependencies beyond Apple's frameworks. It needs Swift 5.10 or later and is built and tested with Xcode 27.
+Clip is a Swift package with no dependencies beyond Apple's frameworks. It needs Swift 5.10 or later and is built and tested with Xcode 27.3.
 
 ```sh
 git clone https://github.com/backzso/clip.git

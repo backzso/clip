@@ -15,6 +15,12 @@ final class PasteEventPosterTests: XCTestCase {
         XCTAssertEqual(events.up.type, .keyUp)
     }
 
+    func testRouteGoesStraightToTheAppWhenOnlySomeAppsAreAllowed() {
+        XCTAssertEqual(PasteEventPoster.route(allAppsAllowed: true, processID: 42), .session)
+        XCTAssertEqual(PasteEventPoster.route(allAppsAllowed: false, processID: 42), .process(42))
+        XCTAssertEqual(PasteEventPoster.route(allAppsAllowed: false, processID: nil), .session)
+    }
+
     func testPasteEventsUseTheGivenKey() throws {
         let events = try XCTUnwrap(PasteEventPoster.makePasteEvents(keyCode: 8))
         XCTAssertEqual(events.down.getIntegerValueField(.keyboardEventKeycode), 8)

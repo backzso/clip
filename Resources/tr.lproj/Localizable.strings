@@ -55,8 +55,6 @@
 "Show menu bar icon" = "Menü çubuğu simgesini göster";
 "When hidden, open Clip again to reach Settings." = "Simge gizliyken Ayarlar'a ulaşmak için Clip'i yeniden açın.";
 "Paste automatically" = "Otomatik yapıştır";
-"Accessibility access is on." = "Erişilebilirlik izni açık.";
-"Accessibility access is off. Clip copies the item and you press ⌘V." = "Erişilebilirlik izni kapalı. Clip öğeyi kopyalar, ⌘V'ye siz basarsınız.";
 "Open System Settings" = "Sistem Ayarları'nı Aç";
 "Clip %@" = "Clip %@";
 "Keep history for" = "Geçmişi sakla";
@@ -78,7 +76,6 @@
 "Reset" = "Sıfırla";
 "Clip Settings" = "Clip Ayarları";
 "Let Clip paste for you" = "Yapıştırmayı Clip yapsın";
-"Clip uses Accessibility access only to press ⌘V in the app you were using." = "Clip erişilebilirlik iznini yalnızca kullandığınız uygulamada ⌘V'ye basmak için kullanır.";
 "Without it, Clip copies the item and you press ⌘V yourself." = "İzin olmadan Clip öğeyi kopyalar, ⌘V'ye siz basarsınız.";
 "Open your history any time with %@." = "Geçmişinizi istediğiniz zaman %@ ile açın.";
 "Not Now" = "Şimdi Değil";
@@ -123,5 +120,9 @@
 
 /* Permission to paste */
 "Allow Clip to paste…" = "Clip'in yapıştırmasına izin ver…";
-"Turn on Clip in Accessibility so Return pastes right away." = "Erişilebilirlik'te Clip'i açın, ↵ doğrudan yapıştırsın.";
 "Copy %lld items" = "%lld öğeyi kopyala";
+"Clip is allowed to paste." = "Clip yapıştırabilir.";
+"Clip can paste into the apps you allowed. In others it copies the item." = "Clip, izin verdiğiniz uygulamalara yapıştırabilir. Diğerlerinde öğeyi kopyalar.";
+"Clip isn't allowed to paste yet. It copies the item and you press ⌘V." = "Clip'in henüz yapıştırma izni yok. Öğeyi kopyalar, ⌘V'ye siz basarsınız.";
+"Clip needs your permission only to press ⌘V in the app you were using. If macOS offers Choose Apps, you can allow just the apps you paste into." = "Clip bu izni yalnızca kullandığınız uygulamada ⌘V'ye basmak için ister. macOS \"Choose Apps\" seçeneğini sunarsa yalnızca yapıştırdığınız uygulamalara izin verebilirsiniz.";
+"macOS asks for your permission before Clip can paste." = "Clip'in yapıştırabilmesi için macOS sizden izin ister.";

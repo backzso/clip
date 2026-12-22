@@ -25,7 +25,7 @@ struct FooterBar: View {
                 Button(String(localized: "Allow Clip to paste…"), action: onAllowPasting)
                     .buttonStyle(.plain)
                     .underline()
-                    .help(String(localized: "Turn on Clip in Accessibility so Return pastes right away."))
+                    .help(String(localized: "macOS asks for your permission before Clip can paste."))
             }
             Spacer()
             Button(action: onPaste) {

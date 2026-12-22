@@ -10,10 +10,12 @@ final class PasteCoordinator {
     private let preferences: () -> ClipPreferences
     private let ignoreCurrentChange: () -> Void
     private let hidePanel: () -> Void
+    private let targetBundleID: () -> String?
     private let isTrusted: () -> Bool
     private let postPaste: () -> Void
     private let requestPermission: () -> Void
-    private var hasRequestedPermission = false
+    /// Apps the permission was asked for since launch.
+    private var requestedTargets: Set<String?> = []
     private let toast: (String) -> Void
     private let openURL: (URL) -> Void
     private let revealInFinder: ([URL]) -> Void
@@ -27,6 +29,7 @@ final class PasteCoordinator {
         preferences: @escaping () -> ClipPreferences,
         ignoreCurrentChange: @escaping () -> Void,
         hidePanel: @escaping () -> Void,
+        targetBundleID: @escaping () -> String?,
         isTrusted: @escaping () -> Bool,
         postPaste: @escaping () -> Void,
         requestPermission: @escaping () -> Void,
@@ -40,6 +43,7 @@ final class PasteCoordinator {
         self.preferences = preferences
         self.ignoreCurrentChange = ignoreCurrentChange
         self.hidePanel = hidePanel
+        self.targetBundleID = targetBundleID
         self.isTrusted = isTrusted
         self.postPaste = postPaste
         self.requestPermission = requestPermission
@@ -54,9 +58,18 @@ final class PasteCoordinator {
         let postPaste: () -> Void = {}
         let requestPermission: () -> Void = {}
         #else
-        let isTrusted: () -> Bool = { AccessibilityPermission.isTrusted }
-        let postPaste: () -> Void = { PasteEventPoster.postPaste() }
-        let requestPermission: () -> Void = { AccessibilityPermission.prompt() }
+        let isTrusted: () -> Bool = { [unowned panel] in
+            AccessibilityPermission.isTrusted(for: panel.previousApp?.bundleIdentifier)
+        }
+        let postPaste: () -> Void = { [unowned panel] in
+            let route = PasteEventPoster.route(allAppsAllowed: AccessibilityPermission.isTrustedForAllApps,
+                                               processID: panel.previousApp?.processIdentifier)
+            log.info("Paste through the \(route == .session ? "session" : "app's process", privacy: .public)")
+            PasteEventPoster.postPaste(route)
+        }
+        let requestPermission: () -> Void = { [unowned panel] in
+            AccessibilityPermission.prompt(for: panel.previousApp?.bundleIdentifier)
+        }
         #endif
         self.init(
             store: environment.store,
@@ -65,6 +78,7 @@ final class PasteCoordinator {
             preferences: { [unowned environment] in environment.current },
             ignoreCurrentChange: { [unowned environment] in environment.capture.ignoreCurrentChange() },
             hidePanel: { [unowned panel] in panel.hide() },
+            targetBundleID: { [unowned panel] in panel.previousApp?.bundleIdentifier },
             isTrusted: isTrusted,
             postPaste: postPaste,
             requestPermission: requestPermission,
@@ -183,9 +197,8 @@ final class PasteCoordinator {
             postPaste()
         } else {
             toast(String(localized: "Copied. Press ⌘V to paste."))
-            // Return should have pasted: ask for the permission it needs, once per launch.
-            if preferences().autoPaste && !hasRequestedPermission {
-                hasRequestedPermission = true
+            // Return should have pasted: ask for the permission it needs, once per app and launch.
+            if preferences().autoPaste && requestedTargets.insert(targetBundleID()).inserted {
                 requestPermission()
             }
         }

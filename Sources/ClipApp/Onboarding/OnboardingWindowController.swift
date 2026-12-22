@@ -17,7 +17,7 @@ final class OnboardingWindowController {
         #if CLIP_APP_STORE
         finish()
         #else
-        if AccessibilityPermission.isTrusted {
+        if AccessibilityPermission.isTrustedForAnyApp {
             finish()
             return
         }
@@ -63,7 +63,7 @@ private struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Let Clip paste for you")
                 .font(.title2.weight(.semibold))
-            Text("Clip uses Accessibility access only to press ⌘V in the app you were using.")
+            Text("Clip needs your permission only to press ⌘V in the app you were using. If macOS offers Choose Apps, you can allow just the apps you paste into.")
             Text("Without it, Clip copies the item and you press ⌘V yourself.")
                 .foregroundStyle(.secondary)
             Text("Open your history any time with \(shortcut).")

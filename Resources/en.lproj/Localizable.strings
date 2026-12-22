@@ -55,8 +55,6 @@
 "Show menu bar icon" = "Show menu bar icon";
 "When hidden, open Clip again to reach Settings." = "When hidden, open Clip again to reach Settings.";
 "Paste automatically" = "Paste automatically";
-"Accessibility access is on." = "Accessibility access is on.";
-"Accessibility access is off. Clip copies the item and you press ⌘V." = "Accessibility access is off. Clip copies the item and you press ⌘V.";
 "Open System Settings" = "Open System Settings";
 "Clip %@" = "Clip %@";
 "Keep history for" = "Keep history for";
@@ -78,7 +76,6 @@
 "Reset" = "Reset";
 "Clip Settings" = "Clip Settings";
 "Let Clip paste for you" = "Let Clip paste for you";
-"Clip uses Accessibility access only to press ⌘V in the app you were using." = "Clip uses Accessibility access only to press ⌘V in the app you were using.";
 "Without it, Clip copies the item and you press ⌘V yourself." = "Without it, Clip copies the item and you press ⌘V yourself.";
 "Open your history any time with %@." = "Open your history any time with %@.";
 "Not Now" = "Not Now";
@@ -123,5 +120,9 @@
 
 /* Permission to paste */
 "Allow Clip to paste…" = "Allow Clip to paste…";
-"Turn on Clip in Accessibility so Return pastes right away." = "Turn on Clip in Accessibility so Return pastes right away.";
 "Copy %lld items" = "Copy %lld items";
+"Clip is allowed to paste." = "Clip is allowed to paste.";
+"Clip can paste into the apps you allowed. In others it copies the item." = "Clip can paste into the apps you allowed. In others it copies the item.";
+"Clip isn't allowed to paste yet. It copies the item and you press ⌘V." = "Clip isn't allowed to paste yet. It copies the item and you press ⌘V.";
+"Clip needs your permission only to press ⌘V in the app you were using. If macOS offers Choose Apps, you can allow just the apps you paste into." = "Clip needs your permission only to press ⌘V in the app you were using. If macOS offers Choose Apps, you can allow just the apps you paste into.";
+"macOS asks for your permission before Clip can paste." = "macOS asks for your permission before Clip can paste.";

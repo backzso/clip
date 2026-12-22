@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onCopySelected: { [weak self] in _ = self?.handle(.copyOnly) },
             onAllowPasting: { [weak self] in
                 self?.panel.hide()
-                AccessibilityPermission.prompt()
+                AccessibilityPermission.prompt(for: self?.panel.previousApp?.bundleIdentifier)
                 AccessibilityPermission.openSystemSettings()
             }
         )))
@@ -71,7 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.model.pasteAbility = .copiesOnly
             #else
             self.model.pasteAbility = PasteAbility(autoPaste: self.environment.current.autoPaste,
-                                                   isTrusted: AccessibilityPermission.isTrusted)
+                                                   isTrusted: AccessibilityPermission.isTrusted(
+                                                       for: self.panel.previousApp?.bundleIdentifier))
             #endif
             self.model.prepareForShow()
         }

@@ -20,6 +20,7 @@ final class PasteCoordinatorTests: XCTestCase {
     var hidden = 0
     var posted = 0
     var permissionRequests = 0
+    var target: String? = "com.apple.Notes"
     var ignoredWhilePasteboardHeld: [String?] = []
     var toasts: [String] = []
     var opened: [URL] = []
@@ -45,6 +46,7 @@ final class PasteCoordinatorTests: XCTestCase {
                 self.ignoredWhilePasteboardHeld.append(self.pasteboard.string(forType: .string))
             },
             hidePanel: { [unowned self] in self.hidden += 1 },
+            targetBundleID: { [unowned self] in self.target },
             isTrusted: { [unowned self] in self.trusted },
             postPaste: { [unowned self] in self.posted += 1 },
             requestPermission: { [unowned self] in self.permissionRequests += 1 },
@@ -106,7 +108,7 @@ final class PasteCoordinatorTests: XCTestCase {
         XCTAssertEqual(toasts, ["Copied. Press ⌘V to paste."])
     }
 
-    func testPasteWithoutPermissionAsksForItOncePerLaunch() async throws {
+    func testPasteWithoutPermissionAsksOncePerTargetApp() async throws {
         try await record("merhaba", 0)
         await loadModel()
         trusted = false
@@ -117,6 +119,10 @@ final class PasteCoordinatorTests: XCTestCase {
             await model.settle()
         }
         XCTAssertEqual(permissionRequests, 1)
+        target = "com.apple.TextEdit"
+        _ = coordinator.handle(.paste(.original))
+        await coordinator.settle()
+        XCTAssertEqual(permissionRequests, 2)
         XCTAssertEqual(pasteboard.string(forType: .string), "merhaba")
     }
 
