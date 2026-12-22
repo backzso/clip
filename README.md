@@ -34,7 +34,9 @@ The clipboard history built into recent versions of macOS is basic: it has no pi
 
 ## Install
 
-There is no ready-made download yet. For now, [build Clip from source](#build-from-source). A notarized DMG and a Homebrew cask will follow.
+Download the DMG from the [latest release](https://github.com/backzso/clip/releases/latest), open it and drag Clip into Applications. The app is signed and notarized by Apple.
+
+You can also [build Clip from source](#build-from-source).
 
 Clip needs macOS 14 Sonoma or later. It is a universal app for Apple silicon and Intel Macs.
 
