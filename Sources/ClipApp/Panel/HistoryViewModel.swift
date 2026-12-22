@@ -8,6 +8,13 @@ struct ClipGroup: Identifiable {
     var id: ClipSection { section }
 }
 
+/// The result of a transform, waiting to be pasted or copied.
+struct TransformPreview: Equatable {
+    let itemID: ClipID
+    let transform: TextTransform
+    let text: String
+}
+
 /// State of the history panel: search, filter, list, selection and the selected entry's details.
 @MainActor
 final class HistoryViewModel: ObservableObject {
@@ -22,10 +29,16 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var hasMore = false
     /// The row the keyboard and the preview follow.
     @Published var selectedID: ClipID? {
-        didSet { if selectedID != oldValue { loadDetail() } }
+        didSet {
+            guard selectedID != oldValue else { return }
+            transformPreview = nil
+            loadDetail()
+        }
     }
     /// The entries chosen to be pasted together, in the order they are pasted. Empty when one entry is selected.
     @Published private(set) var selection: [ClipID] = []
+    /// The converted text shown instead of the selected entry's own, if any.
+    @Published private(set) var transformPreview: TransformPreview?
     /// Where a Shift-arrow selection starts.
     private var anchorID: ClipID?
     @Published private(set) var detail: ClipDetail?
@@ -65,6 +78,19 @@ final class HistoryViewModel: ObservableObject {
 
     var isMultiSelecting: Bool { selection.count > 1 }
 
+    /// Converts the entry's text and shows the result in the preview; Return then pastes it.
+    /// Does nothing when the transform does not apply. The entry's details must be loaded.
+    func showTransform(_ transform: TextTransform, for id: ClipID) {
+        guard let text = loadedDetail(for: id)?.text, let result = transform.apply(to: text) else { return }
+        select(id)
+        transformPreview = TransformPreview(itemID: id, transform: transform, text: result)
+    }
+
+    /// Goes back from a transform's result to the entry itself.
+    func closeTransform() {
+        transformPreview = nil
+    }
+
     /// The entries to paste: the chosen ones in their order, or the selected one.
     var selectedItems: [ClipSummary] {
         guard isMultiSelecting else { return selectedItem.map { [$0] } ?? [] }
@@ -73,6 +99,7 @@ final class HistoryViewModel: ObservableObject {
 
     /// Selects one entry, leaving any selection of several.
     func select(_ id: ClipID) {
+        transformPreview = nil
         selection = []
         anchorID = id
         selectedID = id
@@ -110,6 +137,7 @@ final class HistoryViewModel: ObservableObject {
     }
 
     private func setSelection(_ ids: [ClipID], cursor: ClipID) {
+        transformPreview = nil
         selection = ids.count > 1 ? ids : []
         selectedID = cursor
     }
@@ -131,6 +159,7 @@ final class HistoryViewModel: ObservableObject {
         query = ""
         kindFilter = nil
         hoveredID = nil
+        transformPreview = nil
         focusRequest += 1
         reload(selectFirst: true)
     }

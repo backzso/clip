@@ -9,7 +9,7 @@ public enum ClipAction: Hashable, Sendable {
     case openLink
     case revealInFinder
     case delete
-    /// Pastes the entry's text converted, as plain text.
+    /// Converts the entry's text and shows the result, to be pasted or copied.
     case transform(TextTransform)
 
     /// The actions for an entry, grouped into menu sections. `transforms` are those that apply to

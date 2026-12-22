@@ -301,4 +301,22 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertEqual(model.selection, [])
         XCTAssertEqual(model.selectedID, b)
     }
+
+    func testATransformResultBelongsToItsRow() async throws {
+        let time = try await record("1797801257", 0)
+        try await record("düz", 1)
+        let model = await loadedModel()
+        model.setHovered(time, true)
+        await model.hoverTask?.value
+        model.showTransform(.unixTimeToDate, for: time)
+        XCTAssertEqual(model.selectedID, time)
+        XCTAssertNotNil(model.transformPreview)
+        model.reload()
+        await model.settle()
+        XCTAssertNotNil(model.transformPreview)
+        model.moveSelection(by: -1)
+        XCTAssertNil(model.transformPreview)
+        model.showTransform(.formatJSON, for: time)
+        XCTAssertNil(model.transformPreview, "not JSON")
+    }
 }

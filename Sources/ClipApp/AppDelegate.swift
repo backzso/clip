@@ -160,7 +160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.cycleKindFilter()
             return true
         case .escape:
-            if model.query.isEmpty {
+            if model.transformPreview != nil {
+                model.closeTransform()
+            } else if model.query.isEmpty {
                 panel.hide()
             } else {
                 model.query = ""

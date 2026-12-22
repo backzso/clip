@@ -285,19 +285,39 @@ final class PasteCoordinatorTests: XCTestCase {
         XCTAssertEqual(model.selectedItem?.preview, "eski")
     }
 
-    func testTransformPastesTheResultWithoutStoringIt() async throws {
+    private let formatted = "{\n  \"b\": 1,\n  \"a\": 2\n}"
+
+    func testTransformShowsTheResultThenReturnPastesIt() async throws {
         try await record(#"{"b":1,"a":2}"#, 0)
         await loadModel()
         let coordinator = makeCoordinator()
         coordinator.perform(.transform(.formatJSON), on: model.flatItems[0])
         await coordinator.settle()
-        let formatted = "{\n  \"b\": 1,\n  \"a\": 2\n}"
+        XCTAssertEqual(model.transformPreview?.text, formatted)
+        XCTAssertEqual(hidden, 0)
+        XCTAssertEqual(posted, 0)
+        XCTAssertNil(pasteboard.string(forType: .string))
+
+        _ = coordinator.handle(.paste(.original))
+        await coordinator.settle()
         XCTAssertEqual(pasteboard.string(forType: .string), formatted)
         XCTAssertEqual(ignoredWhilePasteboardHeld, [formatted])
         XCTAssertEqual(hidden, 1)
         XCTAssertEqual(posted, 1)
         let count = try await store.count()
         XCTAssertEqual(count, 1)
+    }
+
+    func testCopyWhileAResultIsShownCopiesTheResult() async throws {
+        try await record(#"{"b":1,"a":2}"#, 0)
+        await loadModel()
+        let coordinator = makeCoordinator()
+        coordinator.perform(.transform(.formatJSON), on: model.flatItems[0])
+        _ = coordinator.handle(.copyOnly)
+        await coordinator.settle()
+        XCTAssertEqual(pasteboard.string(forType: .string), formatted)
+        XCTAssertEqual(posted, 0)
+        XCTAssertEqual(toasts, ["Copied"])
     }
 
     func testCopyRecognizedTextWritesItAsPlainText() async throws {

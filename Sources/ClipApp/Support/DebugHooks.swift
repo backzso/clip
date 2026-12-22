@@ -83,6 +83,9 @@ final class DebugHooks: NSObject {
                 type(String(command.dropFirst("type:".count)))
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
                 model.moveSelection(by: delta)
+            } else if command.hasPrefix("transform:"), let index = Int(command.dropFirst("transform:".count)),
+                      let id = model.selectedID, model.transforms(for: id).indices.contains(index) {
+                model.showTransform(model.transforms(for: id)[index], for: id)
             } else if command.hasPrefix("extend:"), let delta = Int(command.dropFirst("extend:".count)) {
                 model.extendSelection(by: delta)
             } else if command.hasPrefix("hover:"), let index = Int(command.dropFirst("hover:".count)),

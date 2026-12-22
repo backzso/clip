@@ -162,3 +162,5 @@
 "Allow pasting into %@…" = "Allow pasting into %@…";
 "⌘ + click" = "⌘ + click";
 "To allow every app at once, click Override System Protections instead of Choose Apps. That gives Clip wider access than it needs." = "To allow every app at once, click Override System Protections instead of Choose Apps. That gives Clip wider access than it needs.";
+"Paste result" = "Paste result";
+"Copy result" = "Copy result";

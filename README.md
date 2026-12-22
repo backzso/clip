@@ -16,7 +16,7 @@ The clipboard history built into recent versions of macOS is basic: it has no pi
 - Pin the entries you use often; pinned entries stay at the top. Right-click a row for every action, or click the pin at its edge
 - Finds images by the text in them: Clip reads it on your Mac with Apple's Vision, in a short-lived helper so the app stays small
 - Paste several entries at once: select them with ⌘-click or ⇧↑ ⇧↓ and they are pasted in order, one per line (files are pasted as files)
-- Developer actions: format or minify JSON, decode or encode Base64 and URLs, turn a Unix time into a date
+- Developer actions: format or minify JSON, decode or encode Base64 and URLs, turn a Unix time into a date. Right-click an entry or press ⌘K, pick one under Transform, check the result and press Return to paste it
 - Five themes (System, Full Dark, Cyberpunk, Green Rain and Aubergine) and a background opacity setting
 - Paste the original with its formatting or paste plain text
 - Works with any keyboard layout, including Turkish F and Dvorak

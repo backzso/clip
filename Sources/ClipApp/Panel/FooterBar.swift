@@ -4,6 +4,8 @@ import SwiftUI
 struct FooterBar: View {
     let targetAppName: String?
     let canPaste: Bool
+    /// True while the preview shows a converted text; the paste button pastes that.
+    var pastesResult = false
     /// How many entries the paste button pastes.
     var count = 1
     var ability = PasteAbility.pastes
@@ -30,13 +32,14 @@ struct FooterBar: View {
             Spacer()
             Button(action: onPaste) {
                 HStack(spacing: 6) {
-                    Text(Self.returnTitle(ability: ability, count: count, targetAppName: targetAppName))
+                    Text(Self.returnTitle(ability: ability, pastesResult: pastesResult, count: count,
+                                          targetAppName: targetAppName))
                     KeyCap("↵")
                 }
             }
             .buttonStyle(.plain)
             .disabled(!canPaste)
-            if ability == .pastes && count > 1 {
+            if ability == .pastes && (count > 1 || pastesResult) {
                 Button(action: onCopy) {
                     HStack(spacing: 6) {
                         Text("Copy")
@@ -69,7 +72,10 @@ struct FooterBar: View {
     }
 
     /// The title of the Return button. It says "Copy" whenever Return can't paste.
-    static func returnTitle(ability: PasteAbility, count: Int, targetAppName: String?) -> String {
+    static func returnTitle(ability: PasteAbility, pastesResult: Bool = false, count: Int, targetAppName: String?) -> String {
+        if pastesResult {
+            return ability == .pastes ? String(localized: "Paste result") : String(localized: "Copy result")
+        }
         guard ability == .pastes else {
             return count > 1 ? String(localized: "Copy \(count) items") : String(localized: "Copy")
         }

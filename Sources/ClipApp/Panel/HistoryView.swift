@@ -25,7 +25,9 @@ struct HistoryView: View {
                 HistoryList(model: model, onActivate: onActivate, onAction: onAction)
                     .frame(width: 312)
                 ThemeDivider(vertical: true)
-                if model.isMultiSelecting {
+                if let result = model.transformPreview {
+                    TransformResultView(result: result, onClose: model.closeTransform)
+                } else if model.isMultiSelecting {
                     SelectionPreview(items: model.selectedItems)
                 } else {
                     PreviewPane(detail: model.detail)
@@ -35,6 +37,7 @@ struct HistoryView: View {
             FooterBar(
                 targetAppName: model.targetAppName,
                 canPaste: model.selectedItem != nil,
+                pastesResult: model.transformPreview != nil,
                 count: model.isMultiSelecting ? model.selection.count : 1,
                 ability: model.pasteAbility,
                 onPaste: onPasteSelected,
@@ -208,6 +211,45 @@ private struct SelectionPreview: View {
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// The converted text of an entry, shown before it is pasted.
+private struct TransformResultView: View {
+    let result: TransformPreview
+    let onClose: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(result.transform.title)
+                    .font(theme.fonts.heading.font(size: 12))
+                    .foregroundStyle(theme.section.color)
+                Spacer()
+                Button(action: onClose) {
+                    HStack(spacing: 6) {
+                        Text("Back")
+                        KeyCap("esc")
+                    }
+                }
+                .buttonStyle(.plain)
+                .font(theme.fonts.ui.font(size: 12))
+                .foregroundStyle(theme.secondary.color)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            ThemeDivider()
+            ScrollView {
+                Text(result.text)
+                    .font(theme.fonts.preview.font())
+                    .foregroundStyle(theme.previewText.color)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .padding(16)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

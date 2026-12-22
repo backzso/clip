@@ -93,14 +93,18 @@ final class PasteCoordinator {
     func handle(_ command: PanelCommand) -> Bool {
         switch command {
         case .paste(let mode):
-            if model.isMultiSelecting {
+            if let result = model.transformPreview, let item = model.selectedItem {
+                pasteResult(result, of: item)
+            } else if model.isMultiSelecting {
                 pasteSelection(model.selectedItems)
             } else if let item = model.selectedItem {
                 paste(item, mode: mode)
             }
             return true
         case .copyOnly:
-            if model.isMultiSelecting {
+            if let result = model.transformPreview {
+                copyResult(result)
+            } else if model.isMultiSelecting {
                 copySelection(model.selectedItems)
             } else if let item = model.selectedItem {
                 copy(item)
@@ -178,15 +182,22 @@ final class PasteCoordinator {
         }
     }
 
-    /// Pastes the entry's text converted, as plain text. The result is not stored as a new entry.
-    func pasteTransformed(_ item: ClipSummary, _ transform: TextTransform) {
-        pending = Task {
-            guard let text = await self.plainText(of: item), let result = transform.apply(to: text) else { return }
-            self.pasteboard.clearContents()
-            self.pasteboard.setString(result, forType: .string)
-            self.ignoreCurrentChange()
-            await self.deliver([item])
-        }
+    /// Pastes the converted text the preview shows, as plain text. It is not stored as a new entry.
+    private func pasteResult(_ result: TransformPreview, of item: ClipSummary) {
+        writeText(result.text)
+        pending = Task { await self.deliver([item]) }
+    }
+
+    private func copyResult(_ result: TransformPreview) {
+        writeText(result.text)
+        hidePanel()
+        toast(String(localized: "Copied"))
+    }
+
+    private func writeText(_ text: String) {
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        ignoreCurrentChange()
     }
 
     /// After the pasteboard holds what is pasted: closes the panel, sends Command-V (or shows how to paste)
@@ -206,16 +217,6 @@ final class PasteCoordinator {
         // In the order they were pasted, so the last one comes first next time.
         for item in items { try? await store.markUsed(item.id, at: Date()) }
         model.reload(selectFirst: true)
-    }
-
-    /// The entry's whole plain text, from its stored formats.
-    private func plainText(of item: ClipSummary) async -> String? {
-        guard let items = try? await store.representations(item.id) else { return nil }
-        for representation in items.flatMap(\.representations)
-        where representation.type == "public.utf8-plain-text" {
-            return String(data: representation.data, encoding: .utf8)
-        }
-        return nil
     }
 
     func copy(_ item: ClipSummary) {
@@ -239,7 +240,7 @@ final class PasteCoordinator {
         case .openLink: openLink(item)
         case .revealInFinder: revealFiles(item)
         case .delete: delete(item)
-        case .transform(let transform): pasteTransformed(item, transform)
+        case .transform(let transform): model.showTransform(transform, for: item.id)
         }
     }
 
