@@ -64,7 +64,7 @@ Without the permission Clip still works: choosing an entry copies it and you pre
 | ⌘Y | Show the selected image large |
 | ⌘K | More actions |
 | ⌘T | Next kind filter |
-| ⌘, | Settings |
+| ⌘, or the gear in the footer | Settings |
 | Esc | Clear the search, then close |
 
 ## Build from source

@@ -28,6 +28,8 @@ public enum KeyRouter {
         static let up: UInt16 = 126
         static let down: UInt16 = 125
         static let delete: UInt16 = 51
+        /// The comma key of a US keyboard.
+        static let comma: UInt16 = 43
     }
 
     /// `characters` should be the event's charactersIgnoringModifiers, so letter shortcuts follow the
@@ -74,7 +76,8 @@ public enum KeyRouter {
         case ",":
             return .openSettings
         default:
-            return nil
+            // With a layout such as Turkish Q on a US keyboard, the key printed "," types a letter like "ö".
+            return keyCode == Key.comma && !character.allSatisfy(\.isASCII) ? .openSettings : nil
         }
     }
 }

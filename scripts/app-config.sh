@@ -2,5 +2,5 @@
 APP_NAME="Clip"
 BUNDLE_ID="dev.backz.clip"
 VERSION="0.1.3"
-BUILD="6"
+BUILD="7"
 RELEASES_URL="https://github.com/backzso/clip/releases"

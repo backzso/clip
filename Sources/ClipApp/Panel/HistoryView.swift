@@ -14,6 +14,7 @@ struct HistoryView: View {
     var onCopySelected: () -> Void = {}
     /// Opens the setting that lets Clip paste.
     var onAllowPasting: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
     @FocusState private var searchFocused: Bool
     @Environment(\.theme) private var theme
 
@@ -45,7 +46,8 @@ struct HistoryView: View {
                 onPaste: onPasteSelected,
                 onCopy: onCopySelected,
                 onAllowPasting: onAllowPasting,
-                onShowActions: onShowActions
+                onShowActions: onShowActions,
+                onOpenSettings: onOpenSettings
             )
         }
         .overlay(ThemeOverlay(decorations: theme.decorations, tick: theme.secondaryAccent.color).equatable())

@@ -62,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onAllowPasting: { [weak self] in
                 self?.panel.hide()
                 self?.showPermissionGuide()
-            }
+            },
+            onOpenSettings: { [weak self] in _ = self?.handle(.openSettings) }
         )))
         panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
         coordinator = PasteCoordinator(environment: environment, panel: panel, model: model,

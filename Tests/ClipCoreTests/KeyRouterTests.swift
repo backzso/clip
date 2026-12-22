@@ -43,6 +43,14 @@ final class KeyRouterTests: XCTestCase {
         XCTAssertEqual(KeyRouter.command(keyCode: 17, modifiers: .command, characters: "p"), .togglePin)
     }
 
+    func testTheKeyPrintedWithACommaOpensSettingsOnATurkishLayout() {
+        // A US keyboard with the Turkish Q layout types "ö" with its comma key.
+        XCTAssertEqual(KeyRouter.command(keyCode: 43, modifiers: .command, characters: "ö"), .openSettings)
+        // On Dvorak the same key is W, a shortcut of its own.
+        XCTAssertNil(KeyRouter.command(keyCode: 43, modifiers: .command, characters: "w"))
+        XCTAssertNil(KeyRouter.command(keyCode: 43, modifiers: [], characters: "ö"))
+    }
+
     func testShiftArrowsExtendTheSelection() {
         XCTAssertEqual(KeyRouter.command(keyCode: 126, modifiers: [.shift, .numericPad, .function], characters: nil),
                        .extendSelection(-1))

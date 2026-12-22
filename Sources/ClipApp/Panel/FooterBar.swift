@@ -13,6 +13,8 @@ struct FooterBar: View {
     var onCopy: () -> Void = {}
     var onAllowPasting: () -> Void = {}
     var onShowActions: () -> Void
+    var onOpenSettings: () -> Void = {}
+    @State private var isSettingsHovered = false
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -23,6 +25,18 @@ struct FooterBar: View {
             Text("Clip")
                 .font(theme.fonts.ui.font(size: 12, weight: .medium))
                 .foregroundStyle(theme.secondary.color)
+            Button(action: onOpenSettings) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 13))
+                    .foregroundStyle(isSettingsHovered ? theme.text.color : theme.secondary.color)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isSettingsHovered = $0 }
+            .help(String(localized: "Settings…") + " (⌘,)")
+            .accessibilityLabel(String(localized: "Settings…"))
+            .padding(.horizontal, -6)
             if ability == .needsPermission {
                 Button(Self.allowTitle(targetAppName: targetAppName), action: onAllowPasting)
                     .buttonStyle(.plain)
