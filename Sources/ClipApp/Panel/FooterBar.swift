@@ -6,7 +6,10 @@ struct FooterBar: View {
     let canPaste: Bool
     /// How many entries the paste button pastes.
     var count = 1
+    var ability = PasteAbility.pastes
     var onPaste: () -> Void
+    var onCopy: () -> Void = {}
+    var onAllowPasting: () -> Void = {}
     var onShowActions: () -> Void
     @Environment(\.theme) private var theme
 
@@ -18,15 +21,31 @@ struct FooterBar: View {
             Text("Clip")
                 .font(theme.fonts.ui.font(size: 12, weight: .medium))
                 .foregroundStyle(theme.secondary.color)
+            if ability == .needsPermission {
+                Button(String(localized: "Allow Clip to paste…"), action: onAllowPasting)
+                    .buttonStyle(.plain)
+                    .underline()
+                    .help(String(localized: "Turn on Clip in Accessibility so Return pastes right away."))
+            }
             Spacer()
             Button(action: onPaste) {
                 HStack(spacing: 6) {
-                    Text(pasteTitle)
+                    Text(Self.returnTitle(ability: ability, count: count, targetAppName: targetAppName))
                     KeyCap("↵")
                 }
             }
             .buttonStyle(.plain)
             .disabled(!canPaste)
+            if ability == .pastes && count > 1 {
+                Button(action: onCopy) {
+                    HStack(spacing: 6) {
+                        Text("Copy")
+                        KeyCap("⌘")
+                        KeyCap("↵")
+                    }
+                }
+                .buttonStyle(.plain)
+            }
             ThemeDivider(vertical: true)
                 .frame(height: 16)
             Button(action: onShowActions) {
@@ -45,7 +64,11 @@ struct FooterBar: View {
         .frame(height: 40)
     }
 
-    private var pasteTitle: String {
+    /// The title of the Return button. It says "Copy" whenever Return can't paste.
+    static func returnTitle(ability: PasteAbility, count: Int, targetAppName: String?) -> String {
+        guard ability == .pastes else {
+            return count > 1 ? String(localized: "Copy \(count) items") : String(localized: "Copy")
+        }
         if count > 1 {
             if let targetAppName {
                 return String(localized: "Paste \(count) items to \(targetAppName)")

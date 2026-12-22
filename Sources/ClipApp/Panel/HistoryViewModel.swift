@@ -33,6 +33,8 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var focusRequest = 0
     /// Name of the app that will receive the paste.
     @Published var targetAppName: String?
+    /// What Return does; checked each time the panel opens.
+    @Published var pasteAbility = PasteAbility.pastes
     /// The row under the pointer, if any.
     @Published private(set) var hoveredID: ClipID?
     /// Details of the row under the pointer, for its right-click menu.

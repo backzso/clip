@@ -120,3 +120,8 @@
 "Paste %lld items to %@" = "%1$lld öğeyi %2$@ içine yapıştır";
 "Paste %lld items" = "%lld öğeyi yapıştır";
 "%lld items selected" = "%lld öğe seçildi";
+
+/* Permission to paste */
+"Allow Clip to paste…" = "Clip'in yapıştırmasına izin ver…";
+"Turn on Clip in Accessibility so Return pastes right away." = "Erişilebilirlik'te Clip'i açın, ↵ doğrudan yapıştırsın.";
+"Copy %lld items" = "%lld öğeyi kopyala";

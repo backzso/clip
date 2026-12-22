@@ -19,6 +19,7 @@ final class PasteCoordinatorTests: XCTestCase {
     var trusted = true
     var hidden = 0
     var posted = 0
+    var permissionRequests = 0
     var ignoredWhilePasteboardHeld: [String?] = []
     var toasts: [String] = []
     var opened: [URL] = []
@@ -46,6 +47,7 @@ final class PasteCoordinatorTests: XCTestCase {
             hidePanel: { [unowned self] in self.hidden += 1 },
             isTrusted: { [unowned self] in self.trusted },
             postPaste: { [unowned self] in self.posted += 1 },
+            requestPermission: { [unowned self] in self.permissionRequests += 1 },
             toast: { [unowned self] in self.toasts.append($0) },
             openURL: { [unowned self] in self.opened.append($0) },
             revealInFinder: { [unowned self] in self.revealed.append($0) }
@@ -102,6 +104,34 @@ final class PasteCoordinatorTests: XCTestCase {
         await coordinator.settle()
         XCTAssertEqual(posted, 0)
         XCTAssertEqual(toasts, ["Copied. Press ⌘V to paste."])
+    }
+
+    func testPasteWithoutPermissionAsksForItOncePerLaunch() async throws {
+        try await record("merhaba", 0)
+        await loadModel()
+        trusted = false
+        let coordinator = makeCoordinator()
+        for _ in 0..<2 {
+            _ = coordinator.handle(.paste(.original))
+            await coordinator.settle()
+            await model.settle()
+        }
+        XCTAssertEqual(permissionRequests, 1)
+        XCTAssertEqual(pasteboard.string(forType: .string), "merhaba")
+    }
+
+    func testNoPermissionRequestWhenAutoPasteIsOffOrOnlyCopying() async throws {
+        try await record("merhaba", 0)
+        await loadModel()
+        trusted = false
+        let coordinator = makeCoordinator()
+        _ = coordinator.handle(.copyOnly)
+        await coordinator.settle()
+        await model.settle()
+        preferences.autoPaste = false
+        _ = coordinator.handle(.paste(.original))
+        await coordinator.settle()
+        XCTAssertEqual(permissionRequests, 0)
     }
 
     func testPlainTextPasteDropsFormatting() async throws {

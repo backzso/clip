@@ -120,3 +120,8 @@
 "Paste %lld items to %@" = "Paste %1$lld items to %2$@";
 "Paste %lld items" = "Paste %lld items";
 "%lld items selected" = "%lld items selected";
+
+/* Permission to paste */
+"Allow Clip to paste…" = "Allow Clip to paste…";
+"Turn on Clip in Accessibility so Return pastes right away." = "Turn on Clip in Accessibility so Return pastes right away.";
+"Copy %lld items" = "Copy %lld items";

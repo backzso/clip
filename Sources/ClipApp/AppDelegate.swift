@@ -54,13 +54,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onActivate: { [weak self] item in self?.coordinator.paste(item, mode: .original) },
             onShowActions: { [weak self] in self?.showActions() },
             onAction: { [weak self] action, item in self?.coordinator.perform(action, on: item) },
-            onPasteSelected: { [weak self] in _ = self?.handle(.paste(.original)) }
+            onPasteSelected: { [weak self] in _ = self?.handle(.paste(.original)) },
+            onCopySelected: { [weak self] in _ = self?.handle(.copyOnly) },
+            onAllowPasting: { [weak self] in
+                self?.panel.hide()
+                AccessibilityPermission.prompt()
+                AccessibilityPermission.openSystemSettings()
+            }
         )))
         panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
         coordinator = PasteCoordinator(environment: environment, panel: panel, model: model)
         panel.onWillShow = { [weak self] in
             guard let self else { return }
             self.model.targetAppName = self.panel.previousApp?.localizedName
+            #if CLIP_APP_STORE
+            self.model.pasteAbility = .copiesOnly
+            #else
+            self.model.pasteAbility = PasteAbility(autoPaste: self.environment.current.autoPaste,
+                                                   isTrusted: AccessibilityPermission.isTrusted)
+            #endif
             self.model.prepareForShow()
         }
         // Reset on closing rather than on opening, so the panel never shows the last search for a frame.

@@ -76,6 +76,8 @@ final class DebugHooks: NSObject {
                 type(String(command.dropFirst("type:".count)))
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
                 model.moveSelection(by: delta)
+            } else if command.hasPrefix("extend:"), let delta = Int(command.dropFirst("extend:".count)) {
+                model.extendSelection(by: delta)
             } else if command.hasPrefix("hover:"), let index = Int(command.dropFirst("hover:".count)),
                       model.flatItems.indices.contains(index) {
                 model.setHovered(model.flatItems[index].id, true)

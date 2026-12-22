@@ -12,6 +12,8 @@ final class PasteCoordinator {
     private let hidePanel: () -> Void
     private let isTrusted: () -> Bool
     private let postPaste: () -> Void
+    private let requestPermission: () -> Void
+    private var hasRequestedPermission = false
     private let toast: (String) -> Void
     private let openURL: (URL) -> Void
     private let revealInFinder: ([URL]) -> Void
@@ -27,6 +29,7 @@ final class PasteCoordinator {
         hidePanel: @escaping () -> Void,
         isTrusted: @escaping () -> Bool,
         postPaste: @escaping () -> Void,
+        requestPermission: @escaping () -> Void,
         toast: @escaping (String) -> Void,
         openURL: @escaping (URL) -> Void,
         revealInFinder: @escaping ([URL]) -> Void
@@ -39,6 +42,7 @@ final class PasteCoordinator {
         self.hidePanel = hidePanel
         self.isTrusted = isTrusted
         self.postPaste = postPaste
+        self.requestPermission = requestPermission
         self.toast = toast
         self.openURL = openURL
         self.revealInFinder = revealInFinder
@@ -48,9 +52,11 @@ final class PasteCoordinator {
         #if CLIP_APP_STORE
         let isTrusted: () -> Bool = { false }
         let postPaste: () -> Void = {}
+        let requestPermission: () -> Void = {}
         #else
         let isTrusted: () -> Bool = { AccessibilityPermission.isTrusted }
         let postPaste: () -> Void = { PasteEventPoster.postPaste() }
+        let requestPermission: () -> Void = { AccessibilityPermission.prompt() }
         #endif
         self.init(
             store: environment.store,
@@ -61,6 +67,7 @@ final class PasteCoordinator {
             hidePanel: { [unowned panel] in panel.hide() },
             isTrusted: isTrusted,
             postPaste: postPaste,
+            requestPermission: requestPermission,
             toast: { Toast.show($0) },
             openURL: { NSWorkspace.shared.open($0) },
             revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting($0) }
@@ -176,6 +183,11 @@ final class PasteCoordinator {
             postPaste()
         } else {
             toast(String(localized: "Copied. Press ⌘V to paste."))
+            // Return should have pasted: ask for the permission it needs, once per launch.
+            if preferences().autoPaste && !hasRequestedPermission {
+                hasRequestedPermission = true
+                requestPermission()
+            }
         }
         // In the order they were pasted, so the last one comes first next time.
         for item in items { try? await store.markUsed(item.id, at: Date()) }

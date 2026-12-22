@@ -11,6 +11,9 @@ struct HistoryView: View {
     var onAction: (ClipAction, ClipSummary) -> Void = { _, _ in }
     /// The footer's paste button: pastes the selected entry, or the entries selected together.
     var onPasteSelected: () -> Void = {}
+    var onCopySelected: () -> Void = {}
+    /// Opens the setting that lets Clip paste.
+    var onAllowPasting: () -> Void = {}
     @FocusState private var searchFocused: Bool
     @Environment(\.theme) private var theme
 
@@ -33,7 +36,10 @@ struct HistoryView: View {
                 targetAppName: model.targetAppName,
                 canPaste: model.selectedItem != nil,
                 count: model.isMultiSelecting ? model.selection.count : 1,
+                ability: model.pasteAbility,
                 onPaste: onPasteSelected,
+                onCopy: onCopySelected,
+                onAllowPasting: onAllowPasting,
                 onShowActions: onShowActions
             )
         }
