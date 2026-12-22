@@ -43,7 +43,7 @@ Copy some JSON and the preview offers Format JSON. Copy a Unix time and it offer
 
 System, Full Dark, Cyberpunk, Green Rain and Aubergine, each with its own icons, and a background opacity setting.
 
-<img src="images/themes.png" width="800" alt="The Cyberpunk, Green Rain, Aubergine and Full Dark themes of Clip">
+<img src="images/themes.png" width="800" alt="Clip in its Full Dark, Green Rain, Aubergine and Cyberpunk themes">
 
 ### And the rest
 
