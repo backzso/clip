@@ -118,7 +118,7 @@ Without the permission Clip still works: choosing an entry copies it and you pre
 ## Questions
 
 **How do I see my clipboard history on a Mac?**
-Install Clip and press ⇧⌘V. Everything you copy from then on is in the list. What you copied before installing it isn't, because macOS keeps only the last copy.
+Install Clip and press ⇧⌘V. Everything you copy from then on is in the list. What you copied before installing it isn't.
 
 **Does Clip save my passwords?**
 Password managers mark what they copy as private and Clip skips it. It also ignores the common password managers by name, and you can add any other app in Settings > Privacy.
