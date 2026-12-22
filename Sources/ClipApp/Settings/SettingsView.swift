@@ -5,10 +5,11 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var environment: AppEnvironment
+    var onShowGuide: () -> Void = {}
 
     var body: some View {
         TabView {
-            GeneralSettings(environment: environment)
+            GeneralSettings(environment: environment, onShowGuide: onShowGuide)
                 .tabItem { Label(String(localized: "General"), systemImage: "gearshape") }
             HistorySettings(environment: environment)
                 .tabItem { Label(String(localized: "History"), systemImage: "clock") }
@@ -34,6 +35,7 @@ private func preferenceBinding<Value>(_ environment: AppEnvironment, _ keyPath: 
 
 private struct GeneralSettings: View {
     @ObservedObject var environment: AppEnvironment
+    var onShowGuide: () -> Void
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError = false
     @State private var trusted = AccessibilityPermission.isTrustedForAllApps
@@ -126,10 +128,7 @@ private struct GeneralSettings: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     if !trusted {
-                        Button(String(localized: "Open System Settings")) {
-                            AccessibilityPermission.prompt()
-                            AccessibilityPermission.openSystemSettings()
-                        }
+                        Button(String(localized: "Set Up…"), action: onShowGuide)
                     }
                 }
             }

@@ -22,7 +22,7 @@ struct FooterBar: View {
                 .font(theme.fonts.ui.font(size: 12, weight: .medium))
                 .foregroundStyle(theme.secondary.color)
             if ability == .needsPermission {
-                Button(String(localized: "Allow Clip to paste…"), action: onAllowPasting)
+                Button(Self.allowTitle(targetAppName: targetAppName), action: onAllowPasting)
                     .buttonStyle(.plain)
                     .underline()
                     .help(String(localized: "macOS asks for your permission before Clip can paste."))
@@ -62,6 +62,10 @@ struct FooterBar: View {
         .foregroundStyle(theme.text.color)
         .padding(.horizontal, 14)
         .frame(height: 40)
+    }
+
+    static func allowTitle(targetAppName: String?) -> String {
+        targetAppName.map { String(localized: "Allow pasting into \($0)…") } ?? String(localized: "Allow Clip to paste…")
     }
 
     /// The title of the Return button. It says "Copy" whenever Return can't paste.

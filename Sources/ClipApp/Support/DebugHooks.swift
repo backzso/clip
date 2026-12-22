@@ -17,6 +17,7 @@ final class DebugHooks: NSObject {
     private let model: HistoryViewModel
     private let perform: (PanelCommand) -> Void
     private let settings: SettingsWindowController
+    private let onboarding: OnboardingWindowController
     private let debugLog = Logger(subsystem: "dev.backz.clip", category: "debug")
     private let token: String
 
@@ -34,11 +35,12 @@ final class DebugHooks: NSObject {
     }
 
     init(token: String, panel: PanelController, model: HistoryViewModel, settings: SettingsWindowController,
-         perform: @escaping (PanelCommand) -> Void) {
+         onboarding: OnboardingWindowController, perform: @escaping (PanelCommand) -> Void) {
         self.token = token
         self.panel = panel
         self.model = model
         self.settings = settings
+        self.onboarding = onboarding
         self.perform = perform
         super.init()
         DistributedNotificationCenter.default().addObserver(
@@ -65,11 +67,16 @@ final class DebugHooks: NSObject {
         case "pin": perform(.togglePin)
         case "delete": perform(.delete)
         case "settings": settings.show()
+        case "guide": onboarding.show()
+        case "guide-target": onboarding.show(target: .init(bundleID: "com.apple.Notes", name: "Notes"))
+        case "guide-skip": onboarding.debugGuide?.skip()
         default:
             if command.hasPrefix("snapshot:") {
                 snapshot(panel.debugWindow, to: String(command.dropFirst("snapshot:".count)))
             } else if command.hasPrefix("snapshot-settings:"), let window = settings.debugWindow {
                 snapshot(window, to: String(command.dropFirst("snapshot-settings:".count)))
+            } else if command.hasPrefix("snapshot-guide:"), let window = onboarding.debugWindow {
+                snapshot(window, to: String(command.dropFirst("snapshot-guide:".count)))
             } else if command.hasPrefix("query:") {
                 model.query = String(command.dropFirst("query:".count))
             } else if command.hasPrefix("type:") {

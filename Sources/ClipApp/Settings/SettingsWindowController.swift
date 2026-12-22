@@ -4,10 +4,12 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private let environment: AppEnvironment
+    private let onShowGuide: () -> Void
     private var window: NSWindow?
 
-    init(environment: AppEnvironment) {
+    init(environment: AppEnvironment, onShowGuide: @escaping () -> Void) {
         self.environment = environment
+        self.onShowGuide = onShowGuide
     }
 
     /// Opens Settings in front of other apps.
@@ -19,7 +21,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(environment: environment)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(environment: environment, onShowGuide: onShowGuide)))
         window.title = String(localized: "Clip Settings")
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false

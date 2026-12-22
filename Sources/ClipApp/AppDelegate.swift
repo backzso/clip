@@ -43,8 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onCheckForUpdates: { if let url = Bundle.main.releasesURL { NSWorkspace.shared.open(url) } }
         )
         statusItem.isVisible = environment.current.showMenuBarIcon
-        settings = SettingsWindowController(environment: environment)
         onboarding = OnboardingWindowController(environment: environment)
+        settings = SettingsWindowController(environment: environment, onShowGuide: { [weak self] in self?.onboarding.show() })
 
         FontRegistry.registerFonts(in: Bundle.main.resourceURL?.appendingPathComponent("Fonts"))
         model = HistoryViewModel(store: environment.store)
@@ -58,8 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onCopySelected: { [weak self] in _ = self?.handle(.copyOnly) },
             onAllowPasting: { [weak self] in
                 self?.panel.hide()
-                AccessibilityPermission.prompt(for: self?.panel.previousApp?.bundleIdentifier)
-                AccessibilityPermission.openSystemSettings()
+                let app = self?.panel.previousApp
+                self?.onboarding.show(target: app?.localizedName.map { .init(bundleID: app?.bundleIdentifier, name: $0) })
             }
         )))
         panel.apply(appearance.theme, opacity: appearance.backgroundOpacity)
@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                        for: self.panel.previousApp?.bundleIdentifier))
             #endif
             self.model.prepareForShow()
+            self.onboarding.historyOpened()
         }
         // Reset on closing rather than on opening, so the panel never shows the last search for a frame.
         panel.onDidHide = { [weak self] in self?.model.reset() }
@@ -128,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.recognition.wake()
         }
         if let token = DebugHooks.launchToken() {
-            debugHooks = DebugHooks(token: token, panel: panel, model: model, settings: settings,
+            debugHooks = DebugHooks(token: token, panel: panel, model: model, settings: settings, onboarding: onboarding,
                                     perform: { [weak self] in _ = self?.handle($0) })
         }
         #endif

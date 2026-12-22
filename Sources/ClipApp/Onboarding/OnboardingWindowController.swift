@@ -2,81 +2,71 @@ import AppKit
 import ClipCore
 import SwiftUI
 
-/// On first launch, explains why Clip asks for the Accessibility permission.
+/// The setup guide: shown step by step on first launch, and for the permission alone when Clip can't paste into an app.
 @MainActor
-final class OnboardingWindowController {
+final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let environment: AppEnvironment
     private var window: NSWindow?
+    private var guide: SetupGuide?
 
     init(environment: AppEnvironment) {
         self.environment = environment
     }
 
     func showIfNeeded() {
-        guard !environment.current.hasCompletedOnboarding else { return }
-        #if CLIP_APP_STORE
-        finish()
-        #else
-        if AccessibilityPermission.isTrustedForAnyApp {
-            finish()
-            return
-        }
-        let view = OnboardingView(
-            shortcut: environment.hotKeyDisplay,
-            onOpenSettings: { [weak self] in
-                AccessibilityPermission.prompt()
-                AccessibilityPermission.openSystemSettings()
-                self?.finish()
-            },
-            onNotNow: { [weak self] in self?.finish() }
-        )
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Clip"
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.center()
-        self.window = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        #endif
+        if !environment.current.hasCompletedOnboarding { show() }
     }
 
-    private func finish() {
+    /// Opens the guide. With a target app, only the permission to paste into that app.
+    func show(target: SetupGuide.Target? = nil) {
+        window?.close()
+        let guide = SetupGuide(
+            target: target,
+            style: .current,
+            isAllowed: {
+                target == nil ? AccessibilityPermission.isTrustedForAnyApp : AccessibilityPermission.isTrusted(for: target?.bundleID)
+            },
+            onFinish: { [weak self] in self?.window?.close() }
+        )
+        let view = SetupGuideView(guide: guide, shortcut: environment.hotKeyDisplay, onOpenSettings: {
+            AccessibilityPermission.prompt(for: target?.bundleID)
+            AccessibilityPermission.openSystemSettings()
+        })
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.title = String(localized: "Set Up Clip")
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        // Stays in view next to System Settings while the user follows the steps there.
+        window.level = .floating
+        window.delegate = self
+        self.guide = guide
+        self.window = window
+        placeAtTrailingEdge(window)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// The user pressed the shortcut and the history opened.
+    func historyOpened() {
+        guide?.historyOpened()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        window = nil
+        guide = nil
+        guard !environment.current.hasCompletedOnboarding else { return }
         var updated = environment.current
         updated.hasCompletedOnboarding = true
         environment.apply(updated)
-        window?.close()
-        window = nil
+    }
+
+    private func placeAtTrailingEdge(_ window: NSWindow) {
+        guard let area = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame else { return window.center() }
+        window.setFrameOrigin(NSPoint(x: area.maxX - window.frame.width - 24, y: area.midY - window.frame.height / 2))
     }
 
     #if DEBUG
     var debugWindow: NSWindow? { window }
+    var debugGuide: SetupGuide? { guide }
     #endif
-}
-
-private struct OnboardingView: View {
-    let shortcut: String
-    var onOpenSettings: () -> Void
-    var onNotNow: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Let Clip paste for you")
-                .font(.title2.weight(.semibold))
-            Text("Clip needs your permission only to press ⌘V in the app you were using. If macOS offers Choose Apps, you can allow just the apps you paste into.")
-            Text("Without it, Clip copies the item and you press ⌘V yourself.")
-                .foregroundStyle(.secondary)
-            Text("Open your history any time with \(shortcut).")
-                .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button(String(localized: "Not Now"), action: onNotNow)
-                Button(String(localized: "Open System Settings"), action: onOpenSettings)
-                    .keyboardShortcut(.defaultAction)
-            }
-            .padding(.top, 6)
-        }
-        .padding(24)
-        .frame(width: 440)
-    }
 }
