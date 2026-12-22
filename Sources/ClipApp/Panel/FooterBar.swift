@@ -105,6 +105,7 @@ struct KeyCap: View {
         Text(symbol)
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(style.text.color)
+            .padding(.horizontal, symbol.count > 1 ? 5 : 0)
             .frame(minWidth: 18, minHeight: 18)
             .background(PanelOutline(shape: style.shape).fill(style.fill.color))
             .overlay {

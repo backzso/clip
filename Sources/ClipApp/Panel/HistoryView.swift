@@ -26,11 +26,13 @@ struct HistoryView: View {
                     .frame(width: 312)
                 ThemeDivider(vertical: true)
                 if let result = model.transformPreview {
-                    TransformResultView(result: result, onClose: model.closeTransform)
+                    TransformResultView(result: result, onCopy: onCopySelected, onClose: model.closeTransform)
                 } else if model.isMultiSelecting {
                     SelectionPreview(items: model.selectedItems)
                 } else {
-                    PreviewPane(detail: model.detail)
+                    PreviewPane(detail: model.detail, suggestions: suggestions) { action in
+                        if let item = model.detail?.summary { onAction(action, item) }
+                    }
                 }
             }
             ThemeDivider()
@@ -54,6 +56,12 @@ struct HistoryView: View {
         )
         .onAppear { searchFocused = true }
         .onChange(of: model.focusRequest) { searchFocused = true }
+    }
+
+    private var suggestions: [ClipAction] {
+        guard let detail = model.detail else { return [] }
+        return ClipAction.suggested(for: detail.summary.kind, transforms: model.transforms(for: detail.summary.id),
+                                    hasRecognizedText: detail.recognizedText != nil)
     }
 
     private var searchBar: some View {
@@ -218,6 +226,7 @@ private struct SelectionPreview: View {
 /// The converted text of an entry, shown before it is pasted.
 private struct TransformResultView: View {
     let result: TransformPreview
+    let onCopy: () -> Void
     let onClose: () -> Void
     @Environment(\.theme) private var theme
 
@@ -249,6 +258,10 @@ private struct TransformResultView: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(16)
             }
+            ThemeDivider()
+            SuggestionButton(title: String(localized: "Copy result"), action: onCopy)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

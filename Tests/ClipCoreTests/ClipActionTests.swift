@@ -35,4 +35,14 @@ final class ClipActionTests: XCTestCase {
         XCTAssertEqual(ClipAction.actions(for: entry(.text), hasRecognizedText: true),
                        [[.paste, .pastePlainText, .copy], [.togglePin], [.delete]])
     }
+
+    func testPreviewSuggestsWhatFitsTheContent() {
+        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.formatJSON, .encodeBase64, .encodeURL]),
+                       [.transform(.formatJSON)])
+        XCTAssertEqual(ClipAction.suggested(for: .link, transforms: [.encodeBase64, .decodeURL, .encodeURL]),
+                       [.transform(.decodeURL)])
+        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.encodeBase64, .encodeURL]), [])
+        XCTAssertEqual(ClipAction.suggested(for: .image, transforms: [], hasRecognizedText: true), [.copyRecognizedText])
+        XCTAssertEqual(ClipAction.suggested(for: .image, transforms: []), [])
+    }
 }

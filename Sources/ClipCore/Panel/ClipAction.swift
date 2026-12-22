@@ -31,6 +31,17 @@ public enum ClipAction: Hashable, Sendable {
         return sections + [manage, [.delete]]
     }
 
+    /// The actions worth a button in the preview: those the content itself calls for. Encoding fits any text,
+    /// so it stays in the menus.
+    public static func suggested(for kind: ClipKind, transforms: [TextTransform],
+                                 hasRecognizedText: Bool = false) -> [ClipAction] {
+        switch kind {
+        case .text, .link: transforms.filter { $0 != .encodeBase64 && $0 != .encodeURL }.map(ClipAction.transform)
+        case .image: hasRecognizedText ? [.copyRecognizedText] : []
+        case .file: []
+        }
+    }
+
     public var isTransform: Bool {
         if case .transform = self { return true }
         return false

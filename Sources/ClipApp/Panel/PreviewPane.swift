@@ -4,6 +4,9 @@ import SwiftUI
 
 struct PreviewPane: View {
     let detail: ClipDetail?
+    /// Actions that fit the content, shown as buttons under it.
+    var suggestions: [ClipAction] = []
+    var onAction: (ClipAction) -> Void = { _ in }
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -11,6 +14,16 @@ struct PreviewPane: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let detail {
+                if !suggestions.isEmpty {
+                    HStack(spacing: 8) {
+                        ForEach(suggestions, id: \.self) { action in
+                            SuggestionButton(title: action.title(for: detail.summary, targetAppName: nil)) { onAction(action) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                }
                 ThemeDivider()
                 InfoRows(detail: detail)
             }
@@ -204,5 +217,34 @@ private struct InfoRows: View {
 
     private func byteCount(_ bytes: Int) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+}
+
+/// A small button in the theme's key style.
+struct SuggestionButton: View {
+    let title: String
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        let style = theme.keycap
+        Button(action: action) {
+            Text(title)
+                .font(theme.fonts.ui.font(size: 12, weight: .medium))
+                .foregroundStyle(style.text.color)
+                .padding(.horizontal, 12)
+                .frame(height: 26)
+                .background(PanelOutline(shape: style.shape).fill(style.fill.color.opacity(isHovered ? 1 : 0.85)))
+                .background(PanelOutline(shape: style.shape).fill(style.text.color.opacity(isHovered ? 0.12 : 0)))
+                .overlay {
+                    if let border = style.border {
+                        PanelOutline(shape: style.shape).stroke(border.color, lineWidth: 1).padding(0.5)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
