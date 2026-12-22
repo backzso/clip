@@ -62,12 +62,7 @@ if [ "$NOTARIZE" = 1 ]; then
     rm "$OUT/$APP_NAME.zip"
 fi
 
-STAGE="$OUT/dmg"
-mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/$APP_NAME.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
-rm -rf "$STAGE"
+scripts/make-dmg.sh "$APP" "$APP_NAME" "$DMG"
 codesign --force "${TIMESTAMP[@]}" --sign "$IDENTITY" "$DMG"
 codesign --verify --strict "$DMG"
 
