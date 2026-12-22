@@ -218,6 +218,7 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertEqual(model.transforms(for: json), [.formatJSON, .encodeBase64, .encodeURL])
     }
 
+    @discardableResult
     private func recordImage(width: Int, _ offset: Double) async throws -> ClipID {
         try await store.record(ImageFixtures.imageClip(width: width), source: .unknown,
                                at: Date(timeIntervalSince1970: 1_800_000_000 + offset))
@@ -318,5 +319,39 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertNil(model.transformPreview)
         model.showTransform(.formatJSON, for: time)
         XCTAssertNil(model.transformPreview, "not JSON")
+    }
+
+    func testAnEnlargedImageClosesWhenTheSelectionOrSearchChanges() async throws {
+        try await record("metin", 0)
+        let image = try await recordImage(width: 4, 1)
+        let model = await loadedModel()
+        model.toggleImage()
+        XCTAssertEqual(model.enlargedImage?.itemID, image)
+        XCTAssertEqual(model.enlargedImage?.pixels, CGSize(width: 4, height: 4))
+        model.toggleImage()
+        XCTAssertNil(model.enlargedImage)
+
+        model.toggleImage()
+        model.query = "met"
+        XCTAssertNil(model.enlargedImage)
+        model.query = ""
+        await model.settle()
+
+        model.toggleImage()
+        XCTAssertNotNil(model.enlargedImage)
+        model.reload()
+        await model.settle()
+        XCTAssertNotNil(model.enlargedImage, "a new copy arriving must not close it")
+        model.moveSelection(by: 1)
+        XCTAssertNil(model.enlargedImage)
+        await model.settle()
+        model.toggleImage()
+        XCTAssertNil(model.enlargedImage, "text entries have no image")
+    }
+
+    func testImageTitlesShowPlainPixelSizes() async throws {
+        try await recordImage(width: 1_590, 0)
+        let model = await loadedModel()
+        XCTAssertTrue(try XCTUnwrap(model.selectedItem).displayTitle.contains("1590×4"))
     }
 }

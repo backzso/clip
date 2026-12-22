@@ -14,7 +14,7 @@
 "Yesterday" = "Dün";
 "Last 7 days" = "Son 7 gün";
 "Older" = "Daha eski";
-"Image (%lld×%lld)" = "Görsel (%lld×%lld)";
+"Image (%@×%@)" = "Görsel (%@×%@)";
 "Empty" = "Boş";
 "Other device" = "Başka cihaz";
 "Unknown" = "Bilinmiyor";
@@ -110,6 +110,7 @@
 /* Text in images */
 "Copy Text" = "Yazıyı Kopyala";
 "Text in Image" = "Görseldeki Yazı";
+"Enlarge Image" = "Görseli Büyüt";
 
 /* Several entries */
 "Paste %lld items to %@" = "%1$lld öğeyi %2$@ içine yapıştır";

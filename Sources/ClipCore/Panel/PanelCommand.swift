@@ -12,6 +12,8 @@ public enum PanelCommand: Equatable, Sendable {
     case togglePin
     case delete
     case showActions
+    /// Shows the selected image large, or closes it.
+    case toggleImage
     case cycleKindFilter
     case openSettings
     case escape
@@ -65,6 +67,8 @@ public enum KeyRouter {
             return .togglePin
         case "k":
             return .showActions
+        case "y":
+            return .toggleImage
         case "t":
             return .cycleKindFilter
         case ",":

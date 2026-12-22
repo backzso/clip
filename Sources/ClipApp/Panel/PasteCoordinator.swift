@@ -119,7 +119,7 @@ final class PasteCoordinator {
         case .delete:
             if let item = model.selectedItem { delete(item) }
             return true
-        case .moveSelection, .extendSelection, .cycleKindFilter, .openSettings, .escape, .showActions:
+        case .moveSelection, .extendSelection, .cycleKindFilter, .openSettings, .escape, .showActions, .toggleImage:
             return false
         }
     }

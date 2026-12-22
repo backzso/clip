@@ -7,6 +7,8 @@ struct PreviewPane: View {
     /// Actions that fit the content, shown as buttons under it.
     var suggestions: [ClipAction] = []
     var onAction: (ClipAction) -> Void = { _ in }
+    /// A click on the picture.
+    var onEnlarge: () -> Void = {}
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -14,7 +16,8 @@ struct PreviewPane: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let detail {
-                if !suggestions.isEmpty {
+                // An image has its button next to the text in it, which leaves more room for the picture.
+                if !suggestions.isEmpty, detail.summary.kind != .image {
                     HStack(spacing: 8) {
                         ForEach(suggestions, id: \.self) { action in
                             SuggestionButton(title: action.title(for: detail.summary, targetAppName: nil)) { onAction(action) }
@@ -53,12 +56,12 @@ struct PreviewPane: View {
             case .image:
                 VStack(spacing: 0) {
                     if let url = detail.imageFileURL {
-                        ImagePreview(url: url)
-                            .padding(16)
+                        ImagePreview(url: url, onEnlarge: onEnlarge)
+                            .padding(12)
                     }
                     if let recognized = detail.recognizedText {
                         ThemeDivider()
-                        RecognizedText(text: recognized)
+                        RecognizedText(text: recognized) { onAction(.copyRecognizedText) }
                     }
                 }
             case .file:
@@ -84,29 +87,71 @@ struct PreviewPane: View {
 /// The text read from an image, under the picture.
 private struct RecognizedText: View {
     let text: String
+    let onCopy: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(String(localized: "Text in Image"))
-                .font(theme.fonts.heading.font())
-                .foregroundStyle(theme.section.color)
-            ScrollView {
-                Text(text)
-                    .font(theme.fonts.preview.font())
-                    .foregroundStyle(theme.previewText.color)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            HStack {
+                Text(String(localized: "Text in Image"))
+                    .font(theme.fonts.heading.font())
+                    .foregroundStyle(theme.section.color)
+                Spacer()
+                SuggestionButton(title: String(localized: "Copy Text"), action: onCopy)
             }
+            // Exactly two lines high in every theme's font, so no line is cut through; the rest scrolls.
+            Text(verbatim: "\n")
+                .font(theme.fonts.preview.font())
+                .frame(maxWidth: .infinity)
+                .hidden()
+                .overlay {
+                    ScrollView {
+                        Text(text)
+                            .font(theme.fonts.preview.font())
+                            .foregroundStyle(theme.previewText.color)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .frame(maxHeight: 120)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
+/// The copied picture; a click shows it large.
 private struct ImagePreview: View {
     let url: URL
+    let onEnlarge: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: onEnlarge) {
+            LoadedImage(url: url)
+                .overlay(alignment: .bottomTrailing) {
+                    if isHovered {
+                        Image(systemName: "plus.magnifyingglass")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(.black.opacity(0.65)))
+                            .padding(6)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(String(localized: "Enlarge Image") + " (⌘Y)")
+        .accessibilityLabel(String(localized: "Enlarge Image"))
+    }
+}
+
+/// A picture from the history, loaded off the main thread and fitted into its space.
+struct LoadedImage: View {
+    let url: URL
+    var maxPixel = 1_600
     @State private var image: CGImage?
 
     var body: some View {
@@ -122,7 +167,7 @@ private struct ImagePreview: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: url) {
-            image = await PreviewImageLoader.load(url)
+            image = await PreviewImageLoader.load(url, maxPixel: maxPixel)
         }
     }
 }
@@ -184,7 +229,7 @@ private struct InfoRows: View {
                 }
             case .image:
                 row(String(localized: "Dimensions")) {
-                    Text("\(item.metadata.imageWidth ?? 0)×\(item.metadata.imageHeight ?? 0)")
+                    Text(verbatim: "\(item.metadata.imageWidth ?? 0)×\(item.metadata.imageHeight ?? 0)")
                 }
                 row(String(localized: "Size")) { Text(byteCount(item.metadata.byteCount)) }
             case .file:

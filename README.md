@@ -10,7 +10,7 @@ The clipboard history built into recent versions of macOS is basic: it has no pi
 
 ## Features
 
-- Text, images, files and links, each with a preview
+- Text, images, files and links, each with a preview. Click a picture to see it large
 - Search as you type, ignoring case and accents: "sifre" finds "Şifre"
 - Filter by kind: text, images, files or links
 - Pin the entries you use often; pinned entries stay at the top. Right-click a row for every action, or click the pin at its edge
@@ -61,6 +61,7 @@ Without the permission Clip still works: choosing an entry copies it and you pre
 | ⌘1 to ⌘9 | Paste one of the first nine entries |
 | ⌘P | Pin or unpin |
 | ⌘⌫ | Delete |
+| ⌘Y | Show the selected image large |
 | ⌘K | More actions |
 | ⌘T | Next kind filter |
 | ⌘, | Settings |

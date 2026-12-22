@@ -14,7 +14,7 @@
 "Yesterday" = "Yesterday";
 "Last 7 days" = "Last 7 days";
 "Older" = "Older";
-"Image (%lld×%lld)" = "Image (%lld×%lld)";
+"Image (%@×%@)" = "Image (%@×%@)";
 "Empty" = "Empty";
 "Other device" = "Other device";
 "Unknown" = "Unknown";
@@ -110,6 +110,7 @@
 /* Text in images */
 "Copy Text" = "Copy Text";
 "Text in Image" = "Text in Image";
+"Enlarge Image" = "Enlarge Image";
 
 /* Several entries */
 "Paste %lld items to %@" = "Paste %1$lld items to %2$@";

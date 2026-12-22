@@ -30,9 +30,12 @@ enum DemoSeeder {
         }
     }
 
-    /// With --seed-demo-image, adds one picture with text in it, for checking text recognition.
+    /// With --seed-demo-image, adds one picture with text in it, for checking text recognition: the PNG at the
+    /// path given after the flag, or a drawn one.
     static func seedImageIfRequested(into store: ClipStore, then done: @escaping @MainActor () -> Void) {
-        guard ProcessInfo.processInfo.arguments.contains("--seed-demo-image") else { return }
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "--seed-demo-image") else { return }
+        let file = arguments.indices.contains(flag + 1) ? FileManager.default.contents(atPath: arguments[flag + 1]) : nil
         let image = NSImage(size: NSSize(width: 640, height: 200), flipped: false) { rect in
             NSColor.white.setFill()
             rect.fill()
@@ -43,7 +46,7 @@ enum DemoSeeder {
             return true
         }
         guard let tiff = image.tiffRepresentation,
-              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
+              let png = file ?? NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
               let clip = Classifier.classify(PasteboardSnapshot(items: [PasteboardSnapshotItem(representations: [
                   PasteboardRepresentation(type: PasteboardTypes.png, data: png),
               ])]))

@@ -59,7 +59,8 @@ extension ClipSummary {
     /// The one-line text of a list row.
     var displayTitle: String {
         if kind == .image, let width = metadata.imageWidth, let height = metadata.imageHeight {
-            return String(localized: "Image (\(width)×\(height))")
+            // As text: a pixel size has no thousands separator.
+            return String(localized: "Image (\(String(width))×\(String(height)))")
         }
         return preview.isEmpty ? String(localized: "Empty") : preview
     }

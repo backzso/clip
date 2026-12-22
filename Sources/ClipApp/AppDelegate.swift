@@ -1,5 +1,6 @@
 import AppKit
 import ClipCore
+import Combine
 import OSLog
 import SwiftUI
 
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var onboarding: OnboardingWindowController!
     private let hotKey = GlobalHotKey()
     private var retentionTimer: Timer?
+    private var imageObserver: AnyCancellable?
     #if DEBUG
     private var debugHooks: DebugHooks?
     #endif
@@ -80,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Reset on closing rather than on opening, so the panel never shows the last search for a frame.
         panel.onDidHide = { [weak self] in self?.model.reset() }
+        imageObserver = model.$enlargedImage.removeDuplicates().dropFirst().sink { [weak self] image in
+            self?.panel.showImage(image) { [weak self] in self?.model.closeImage() }
+        }
         panel.onCommand = { [weak self] command in
             self?.handle(command) ?? false
         }
@@ -161,7 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.cycleKindFilter()
             return true
         case .escape:
-            if model.transformPreview != nil {
+            if model.enlargedImage != nil {
+                model.closeImage()
+            } else if model.transformPreview != nil {
                 model.closeTransform()
             } else if model.query.isEmpty {
                 panel.hide()
@@ -171,6 +178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         case .showActions:
             showActions()
+            return true
+        case .toggleImage:
+            model.toggleImage()
             return true
         case .openSettings:
             panel.hide()

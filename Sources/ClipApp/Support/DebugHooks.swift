@@ -67,6 +67,7 @@ final class DebugHooks: NSObject {
         case "pin": perform(.togglePin)
         case "delete": perform(.delete)
         case "settings": settings.show()
+        case "image": model.toggleImage()
         case "light": NSApp.appearance = NSAppearance(named: .aqua)
         case "guide": onboarding.show()
         case "guide-target": onboarding.show(target: .init(bundleID: "com.apple.Notes", name: "Notes"))
@@ -76,12 +77,18 @@ final class DebugHooks: NSObject {
                 snapshot(panel.debugWindow, to: String(command.dropFirst("snapshot:".count)))
             } else if command.hasPrefix("snapshot-settings:"), let window = settings.debugWindow {
                 snapshot(window, to: String(command.dropFirst("snapshot-settings:".count)))
+            } else if command.hasPrefix("snapshot-image:"), let window = panel.debugImageWindow {
+                snapshot(window, to: String(command.dropFirst("snapshot-image:".count)))
             } else if command.hasPrefix("snapshot-guide:"), let window = onboarding.debugWindow {
                 snapshot(window, to: String(command.dropFirst("snapshot-guide:".count)))
             } else if command.hasPrefix("query:") {
                 model.query = String(command.dropFirst("query:".count))
             } else if command.hasPrefix("type:") {
                 type(String(command.dropFirst("type:".count)))
+            } else if command.hasPrefix("click:") {
+                click(String(command.dropFirst("click:".count)), in: panel.debugWindow)
+            } else if command.hasPrefix("click-image:"), let window = panel.debugImageWindow {
+                click(String(command.dropFirst("click-image:".count)), in: window)
             } else if command.hasPrefix("cmd:") {
                 type(String(command.dropFirst("cmd:".count)), modifiers: .command)
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
@@ -109,6 +116,22 @@ final class DebugHooks: NSObject {
         NSApp.postEvent(event, atStart: false)
     }
 
+    /// Clicks a window at "x,y" from its top left corner, through the normal event path.
+    private func click(_ position: String, in window: NSWindow) {
+        let numbers = position.split(separator: ",").compactMap { Double($0) }
+        guard numbers.count == 2 else { return }
+        let location = NSPoint(x: numbers[0], y: window.frame.height - numbers[1])
+        func post(_ type: NSEvent.EventType) {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ) else { return }
+            NSApp.postEvent(event, atStart: false)
+        }
+        post(.leftMouseDown)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { post(.leftMouseUp) }
+    }
+
     private func logState() {
         let window = panel.debugWindow
         let frontmost = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
@@ -117,6 +140,7 @@ final class DebugHooks: NSObject {
             state visible=\(window.isVisible, privacy: .public) key=\(window.isKeyWindow, privacy: .public) \
             frame=\(NSStringFromRect(window.frame), privacy: .public) screen=\(NSStringFromRect(screen), privacy: .public) \
             frontmost=\(frontmost, privacy: .public) previous=\(self.panel.previousApp?.localizedName ?? "-", privacy: .public) \
+            image=\(self.panel.debugImageWindow.map { NSStringFromRect($0.frame) } ?? "-", privacy: .public) \
             appActive=\(NSApp.isActive, privacy: .public) query="\(self.model.query, privacy: .public)" \
             items=\(self.model.flatItems.count, privacy: .public) \
             selectedIndex=\(self.model.flatItems.firstIndex { $0.id == self.model.selectedID } ?? -1, privacy: .public)

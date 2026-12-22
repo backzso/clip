@@ -15,14 +15,30 @@ struct TransformPreview: Equatable {
     let text: String
 }
 
+/// The image shown large over the panel.
+struct EnlargedImage: Equatable {
+    let itemID: ClipID
+    let title: String
+    let url: URL
+    let pixels: CGSize
+}
+
 /// State of the history panel: search, filter, list, selection and the selected entry's details.
 @MainActor
 final class HistoryViewModel: ObservableObject {
     @Published var query = "" {
-        didSet { if query != oldValue { reload(selectFirst: true) } }
+        didSet {
+            guard query != oldValue else { return }
+            enlargedImage = nil
+            reload(selectFirst: true)
+        }
     }
     @Published var kindFilter: ClipKind? {
-        didSet { if kindFilter != oldValue { reload(selectFirst: true) } }
+        didSet {
+            guard kindFilter != oldValue else { return }
+            enlargedImage = nil
+            reload(selectFirst: true)
+        }
     }
     @Published private(set) var sections: [ClipGroup] = []
     /// True when the store may hold more matches than the list has loaded.
@@ -32,6 +48,7 @@ final class HistoryViewModel: ObservableObject {
         didSet {
             guard selectedID != oldValue else { return }
             transformPreview = nil
+            enlargedImage = nil
             loadDetail()
         }
     }
@@ -39,6 +56,8 @@ final class HistoryViewModel: ObservableObject {
     @Published private(set) var selection: [ClipID] = []
     /// The converted text shown instead of the selected entry's own, if any.
     @Published private(set) var transformPreview: TransformPreview?
+    /// The selected image shown large, if any.
+    @Published private(set) var enlargedImage: EnlargedImage?
     /// Where a Shift-arrow selection starts.
     private var anchorID: ClipID?
     @Published private(set) var detail: ClipDetail?
@@ -89,6 +108,24 @@ final class HistoryViewModel: ObservableObject {
     /// Goes back from a transform's result to the entry itself.
     func closeTransform() {
         transformPreview = nil
+    }
+
+    /// Shows the selected image large, or closes it. Does nothing for other entries.
+    func toggleImage() {
+        if enlargedImage != nil {
+            enlargedImage = nil
+        } else if !isMultiSelecting, let detail, detail.summary.id == selectedID, detail.summary.kind == .image,
+                  let url = detail.imageFileURL {
+            let metadata = detail.summary.metadata
+            enlargedImage = EnlargedImage(
+                itemID: detail.summary.id, title: detail.summary.displayTitle, url: url,
+                pixels: CGSize(width: metadata.imageWidth ?? 0, height: metadata.imageHeight ?? 0)
+            )
+        }
+    }
+
+    func closeImage() {
+        enlargedImage = nil
     }
 
     /// The entries to paste: the chosen ones in their order, or the selected one.
@@ -160,6 +197,7 @@ final class HistoryViewModel: ObservableObject {
         kindFilter = nil
         hoveredID = nil
         transformPreview = nil
+        enlargedImage = nil
         focusRequest += 1
         reload(selectFirst: true)
     }

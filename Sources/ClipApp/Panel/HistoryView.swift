@@ -30,9 +30,9 @@ struct HistoryView: View {
                 } else if model.isMultiSelecting {
                     SelectionPreview(items: model.selectedItems)
                 } else {
-                    PreviewPane(detail: model.detail, suggestions: suggestions) { action in
+                    PreviewPane(detail: model.detail, suggestions: suggestions, onAction: { action in
                         if let item = model.detail?.summary { onAction(action, item) }
-                    }
+                    }, onEnlarge: model.toggleImage)
                 }
             }
             ThemeDivider()
@@ -245,15 +245,7 @@ private struct TransformResultView: View {
                     .font(theme.fonts.heading.font(size: 12))
                     .foregroundStyle(theme.section.color)
                 Spacer()
-                Button(action: onClose) {
-                    HStack(spacing: 6) {
-                        Text("Back")
-                        KeyCap("esc")
-                    }
-                }
-                .buttonStyle(.plain)
-                .font(theme.fonts.ui.font(size: 12))
-                .foregroundStyle(theme.secondary.color)
+                BackButton(action: onClose)
             }
             .padding(.horizontal, 16)
             .frame(height: 40)

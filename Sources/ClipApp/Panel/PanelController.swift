@@ -10,6 +10,8 @@ final class PanelController {
 
     private let panel: HistoryPanel
     private let background: PanelBackgroundView
+    private let imageViewer = ImageViewer()
+    private var theme = Theme.system
     /// The app that was frontmost when the panel opened; it receives the paste.
     private(set) var previousApp: NSRunningApplication?
     var onWillShow: (() -> Void)?
@@ -35,6 +37,7 @@ final class PanelController {
 
     /// Draws the panel with a theme and background opacity. Applies at once, also while the panel is open.
     func apply(_ theme: Theme, opacity: Int) {
+        self.theme = theme
         background.apply(theme, opacity: opacity)
         panel.invalidateShadow()
     }
@@ -57,8 +60,15 @@ final class PanelController {
         panel.displayIfNeeded()
     }
 
+    /// Shows an image large over the panel; nil closes it.
+    func showImage(_ image: EnlargedImage?, onClose: @escaping () -> Void) {
+        guard let image, panel.isVisible else { return imageViewer.hide() }
+        imageViewer.show(image, over: panel, theme: theme, onClose: onClose)
+    }
+
     func hide() {
         guard panel.isVisible else { return }
+        imageViewer.hide()
         panel.orderOut(nil)
         onDidHide?()
     }
@@ -96,5 +106,6 @@ final class PanelController {
     #if DEBUG
     /// The panel window, for the debug hooks.
     var debugWindow: NSWindow { panel }
+    var debugImageWindow: NSWindow? { imageViewer.debugWindow }
     #endif
 }

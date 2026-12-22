@@ -20,6 +20,7 @@ final class KeyRouterTests: XCTestCase {
             (40, .command, "k", .showActions, #line),
             (17, .command, "t", .cycleKindFilter, #line),
             (43, .command, ",", .openSettings, #line),
+            (16, .command, "y", .toggleImage, #line),
             (53, [], "\u{1b}", .escape, #line),
             (126, [], nil, .moveSelection(-1), #line),
             (125, [], nil, .moveSelection(1), #line),
