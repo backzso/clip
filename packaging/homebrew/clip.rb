@@ -2,7 +2,7 @@
 # scripts/release.sh writes the version and checksum of each notarized DMG here.
 cask "clip" do
   version "0.1.0"
-  sha256 "6f0261ca8be581b90cdab96c4431a7288f523dbbbc1a93146761afb46ede9610"
+  sha256 "0f8ff53cd4747ec7f7975ba082438889d5e1aea2c7ae1e00ec99230fa3a2475d"
 
   url "https://github.com/backzso/clip/releases/download/v#{version}/Clip-#{version}.dmg"
   name "Clip"
