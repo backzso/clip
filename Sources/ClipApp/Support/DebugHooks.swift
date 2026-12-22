@@ -82,6 +82,8 @@ final class DebugHooks: NSObject {
                 model.query = String(command.dropFirst("query:".count))
             } else if command.hasPrefix("type:") {
                 type(String(command.dropFirst("type:".count)))
+            } else if command.hasPrefix("cmd:") {
+                type(String(command.dropFirst("cmd:".count)), modifiers: .command)
             } else if command.hasPrefix("move:"), let delta = Int(command.dropFirst("move:".count)) {
                 model.moveSelection(by: delta)
             } else if command.hasPrefix("transform:"), let index = Int(command.dropFirst("transform:".count)),
@@ -97,10 +99,10 @@ final class DebugHooks: NSObject {
     }
 
     /// Sends the text to the panel as one key press, through the normal event path.
-    private func type(_ text: String) {
+    private func type(_ text: String, modifiers: NSEvent.ModifierFlags = []) {
         let window = panel.debugWindow
         guard let event = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
             isARepeat: false, keyCode: 0
         ) else { return }
