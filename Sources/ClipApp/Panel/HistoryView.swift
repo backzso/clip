@@ -60,7 +60,7 @@ struct HistoryView: View {
         .onChange(of: model.focusRequest) { searchFocused = true }
     }
 
-    private var suggestions: [ClipAction] {
+    private var suggestions: [ClipAction.Suggestion] {
         guard let detail = model.detail else { return [] }
         return ClipAction.suggested(for: detail.summary.kind, transforms: model.transforms(for: detail.summary.id),
                                     hasRecognizedText: detail.recognizedText != nil)

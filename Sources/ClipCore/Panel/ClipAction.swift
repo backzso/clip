@@ -31,14 +31,33 @@ public enum ClipAction: Hashable, Sendable {
         return sections + [manage, [.delete]]
     }
 
+    /// A button in the preview.
+    public struct Suggestion: Hashable, Sendable {
+        public let action: ClipAction
+        /// False for an action that would change nothing; its button is shown dimmed.
+        public let isEnabled: Bool
+
+        public init(_ action: ClipAction, isEnabled: Bool = true) {
+            self.action = action
+            self.isEnabled = isEnabled
+        }
+    }
+
     /// The actions worth a button in the preview: those the content itself calls for. Encoding fits any text,
-    /// so it stays in the menus.
+    /// so it stays in the menus. JSON always shows both of its layouts, so neither seems to be missing.
     public static func suggested(for kind: ClipKind, transforms: [TextTransform],
-                                 hasRecognizedText: Bool = false) -> [ClipAction] {
+                                 hasRecognizedText: Bool = false) -> [Suggestion] {
         switch kind {
-        case .text, .link: transforms.filter { $0 != .encodeBase64 && $0 != .encodeURL }.map(ClipAction.transform)
-        case .image: hasRecognizedText ? [.copyRecognizedText] : []
-        case .file: []
+        case .text, .link:
+            let layouts: [TextTransform] = [.formatJSON, .minifyJSON]
+            let json = transforms.contains(where: layouts.contains)
+                ? layouts.map { Suggestion(.transform($0), isEnabled: transforms.contains($0)) } : []
+            let others = transforms.filter { !layouts.contains($0) && $0 != .encodeBase64 && $0 != .encodeURL }
+            return json + others.map { Suggestion(.transform($0)) }
+        case .image:
+            return hasRecognizedText ? [Suggestion(.copyRecognizedText)] : []
+        case .file:
+            return []
         }
     }
 

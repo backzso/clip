@@ -5,7 +5,7 @@ import SwiftUI
 struct PreviewPane: View {
     let detail: ClipDetail?
     /// Actions that fit the content, shown as buttons under it.
-    var suggestions: [ClipAction] = []
+    var suggestions: [ClipAction.Suggestion] = []
     var onAction: (ClipAction) -> Void = { _ in }
     /// A click on the picture.
     var onEnlarge: () -> Void = {}
@@ -19,8 +19,11 @@ struct PreviewPane: View {
                 // An image has its button next to the text in it, which leaves more room for the picture.
                 if !suggestions.isEmpty, detail.summary.kind != .image {
                     HStack(spacing: 8) {
-                        ForEach(suggestions, id: \.self) { action in
-                            SuggestionButton(title: action.title(for: detail.summary, targetAppName: nil)) { onAction(action) }
+                        ForEach(suggestions, id: \.self) { suggestion in
+                            SuggestionButton(title: suggestion.action.title(for: detail.summary, targetAppName: nil)) {
+                                onAction(suggestion.action)
+                            }
+                            .disabled(!suggestion.isEnabled)
                         }
                         Spacer(minLength: 0)
                     }
@@ -270,10 +273,12 @@ struct SuggestionButton: View {
     let title: String
     let action: () -> Void
     @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     var body: some View {
         let style = theme.keycap
+        let isHovered = isHovered && isEnabled
         Button(action: action) {
             Text(title)
                 .font(theme.fonts.ui.font(size: 12, weight: .medium))
@@ -290,6 +295,6 @@ struct SuggestionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .onHover { self.isHovered = $0 }
     }
 }

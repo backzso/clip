@@ -35,7 +35,7 @@ Copy a screenshot of an error, a receipt or a slide. Later, type a word you reme
 
 ### Formats JSON, Base64, URLs and Unix times
 
-Copy some JSON and the preview offers Format JSON. Copy a Unix time and it offers the date. You see the result first, then press Return to paste it or ⌘Return to copy it.
+Copy some JSON and format it, or minify it to a single line. Copy a Unix time and it offers the date. You see the result first, then press Return to paste it or ⌘Return to copy it.
 
 <img src="images/transforms.png" width="720" alt="Clip showing copied JSON formatted, with buttons to paste or copy the result">
 

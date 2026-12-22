@@ -37,12 +37,20 @@ final class ClipActionTests: XCTestCase {
     }
 
     func testPreviewSuggestsWhatFitsTheContent() {
-        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.formatJSON, .encodeBase64, .encodeURL]),
-                       [.transform(.formatJSON)])
         XCTAssertEqual(ClipAction.suggested(for: .link, transforms: [.encodeBase64, .decodeURL, .encodeURL]),
-                       [.transform(.decodeURL)])
+                       [.init(.transform(.decodeURL))])
         XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.encodeBase64, .encodeURL]), [])
-        XCTAssertEqual(ClipAction.suggested(for: .image, transforms: [], hasRecognizedText: true), [.copyRecognizedText])
+        XCTAssertEqual(ClipAction.suggested(for: .image, transforms: [], hasRecognizedText: true),
+                       [.init(.copyRecognizedText)])
         XCTAssertEqual(ClipAction.suggested(for: .image, transforms: []), [])
+    }
+
+    func testJSONAlwaysShowsBothLayoutsAndDimsTheOneItAlreadyHas() {
+        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.formatJSON, .encodeBase64, .encodeURL]),
+                       [.init(.transform(.formatJSON)), .init(.transform(.minifyJSON), isEnabled: false)])
+        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.minifyJSON, .encodeBase64, .encodeURL]),
+                       [.init(.transform(.formatJSON), isEnabled: false), .init(.transform(.minifyJSON))])
+        XCTAssertEqual(ClipAction.suggested(for: .text, transforms: [.formatJSON, .minifyJSON]),
+                       [.init(.transform(.formatJSON)), .init(.transform(.minifyJSON))])
     }
 }

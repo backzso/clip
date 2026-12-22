@@ -1,8 +1,8 @@
 # Homebrew cask for the backzso/homebrew-tap repository (Casks/clip.rb there).
 # scripts/release.sh writes the version and checksum of each notarized DMG here.
 cask "clip" do
-  version "0.1.3"
-  sha256 "d39996b2b9d2892e8adc74f31d95b20c938ee6025d22e43a31024cc32152f5d1"
+  version "0.1.4"
+  sha256 "2dbcfdb1aeacd05d29da6bef8bfa36198fe620ec3b0b999e29ceb919ed93c840"
 
   url "https://github.com/backzso/clip/releases/download/v#{version}/Clip-#{version}.dmg"
   name "Clip"
